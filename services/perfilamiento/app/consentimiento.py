@@ -11,6 +11,11 @@ Tacticas:
   - Pista de auditoria: cada acceso negado se reporta a Consentimiento (audit_log)
     en un hilo aparte, para no sumar latencia a la respuesta.
 
+Sprint 3 (HU3.2.3): con CONSENT_MODE=eventos la verificacion ya no llama a
+Consentimiento por REST. Lee la proyeccion local que alimenta el worker de eventos
+y falla cerrada (503) si esa proyeccion puede estar desactualizada (ver eventos.py).
+Con CONSENT_MODE=rest (por defecto) todo funciona como en EXP-007.
+
 Todo esto solo corre con CONSENT_CHECK_ENABLED=true. Apagado, GET /perfiles se
 comporta como la base compartida (sin token y sin verificar consentimiento).
 
@@ -39,6 +44,7 @@ CONSENT_CHECK_ENABLED = os.getenv("CONSENT_CHECK_ENABLED", "false").lower() == "
 CONSENTIMIENTO_URL = os.getenv("CONSENTIMIENTO_URL", "http://localhost:8000").rstrip("/")
 CONSENT_CACHE_TTL_S = float(os.getenv("CONSENT_CACHE_TTL_S", "60"))
 CONSENT_TIMEOUT_S = float(os.getenv("CONSENT_TIMEOUT_S", "1.0"))
+CONSENT_MODE = os.getenv("CONSENT_MODE", "rest").lower()  # rest (EXP-007) | eventos (Sprint 3)
 FUENTE = "open_finance"
 
 # TLS hacia Consentimiento (HTTPS en el ALB con certificado autofirmado):
@@ -180,6 +186,9 @@ def verificar_acceso(
     if not CONSENT_CHECK_ENABLED:
         return
     actor = _autenticar(credenciales, cliente_id)
+    if CONSENT_MODE == "eventos":
+        _verificar_con_eventos(cliente_id, actor)
+        return
     try:
         vigente = consentimiento_vigente(cliente_id)
     except ConsentimientoNoVerificable as e:
@@ -191,3 +200,22 @@ def verificar_acceso(
         log.info("evento=ACCESO_NEGADO cliente=%s actor=%s motivo=%s", cliente_id, actor, motivo)
         _auditoria.submit(_reportar_acceso_negado, cliente_id, motivo)
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"Acceso negado: {motivo}")
+
+
+def _verificar_con_eventos(cliente_id: uuid.UUID, actor: str) -> None:
+    """Sprint 3: autoriza con la proyeccion local; falla cerrada si no esta al dia."""
+    from . import eventos
+
+    f = eventos.frescura()
+    if not f.al_dia:
+        # No se sabe si el consentimiento sigue vigente: se niega (seguridad sobre disponibilidad).
+        log.info("evento=ACCESO_NEGADO cliente=%s actor=%s motivo=proyeccion desactualizada (%s)", cliente_id, actor, f.motivo)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            f"Acceso negado: proyeccion de consentimientos desactualizada ({f.motivo})",
+            headers={"Retry-After": "2"},
+        )
+    if not eventos.vigente_en_proyeccion(cliente_id):
+        # Sin llamada a Consentimiento: el acceso negado queda en el log (CloudWatch).
+        log.info("evento=ACCESO_NEGADO cliente=%s actor=%s motivo=sin consentimiento vigente", cliente_id, actor)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Acceso negado: sin consentimiento vigente")

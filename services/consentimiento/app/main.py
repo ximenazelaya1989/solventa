@@ -8,6 +8,13 @@ EXP-007 (revocacion efectiva, HU3.2.1) agrega:
     estado y su registro de auditoria se guardan en la MISMA transaccion, asi
     que no puede quedar una revocacion sin registro;
   - JWT + RBAC en todos los endpoints de negocio (ver seguridad.py).
+
+Sprint 3 - EDA (HU3.2.3, revocacion masiva propagada por eventos) agrega:
+  - outbox_eventos: otorgar y revocar escriben su evento (ConsentimientoOtorgado /
+    ConsentimientoRevocado) en la MISMA transaccion que el cambio de estado;
+  - un relay que publica el outbox en Kafka (ver eventos.py);
+  - endpoints /admin/* para sembrar datos del experimento (EXPERIMENTO_ADMIN_ENABLED).
+  Solo con EVENTOS_ENABLED=true; apagado, todo funciona como en EXP-007.
 """
 import logging
 import os
@@ -17,10 +24,12 @@ from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import DateTime, Index, String, Uuid, create_engine, select
+from sqlalchemy import JSON, DateTime, Index, String, Uuid, create_engine, func, insert, select
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.sql import text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
+from . import eventos
 from .seguridad import ROL_AUDITOR, ROL_CLIENTE, ROL_SERVICIO, Actor, requiere
 
 SERVICE_NAME = os.getenv("SERVICE_NAME", "consentimiento")
@@ -79,6 +88,39 @@ class RegistroAuditoria(Base):
     consentimiento_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     actor: Mapped[str] = mapped_column(String)  # sub del JWT que hizo la accion
     detalle: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class OutboxEvento(Base):
+    """Outbox transaccional (Sprint 3): eventos pendientes de publicar en Kafka."""
+
+    __tablename__ = "outbox_eventos"
+    __table_args__ = (
+        Index(
+            "ix_outbox_pendientes", "creado_en", postgresql_where=text("publicado_en IS NULL")
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)  # = eventoId
+    tipo: Mapped[str] = mapped_column(String)
+    clave: Mapped[str] = mapped_column(String)  # clave de particion en Kafka (clienteId)
+    payload: Mapped[dict] = mapped_column(JSON)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    publicado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+def registrar_evento(db: Session, tipo: str, c: Consentimiento, efectivo_desde: datetime) -> None:
+    """Agrega el evento al outbox dentro de la transaccion abierta (no hace commit)."""
+    if not eventos.EVENTOS_ENABLED:
+        return
+    evento_id = uuid.uuid4()
+    db.add(
+        OutboxEvento(
+            id=evento_id,
+            tipo=tipo,
+            clave=str(c.cliente_id),
+            payload=eventos.payload_evento(evento_id, tipo, c, efectivo_desde),
+        )
+    )
 
 
 # ---------- DTOs ----------
@@ -162,6 +204,7 @@ def iniciar() -> None:
             if intento == 19:
                 raise
             time.sleep(2)
+    eventos.iniciar_relay(SessionLocal, OutboxEvento)  # no hace nada si EVENTOS_ENABLED=false
 
 
 @app.get("/health")
@@ -201,7 +244,8 @@ def otorgar(
             detalle=f"fuente={c.fuente} alcance={c.alcance}",
         )
     )
-    db.commit()  # consentimiento + auditoria en una sola transaccion
+    registrar_evento(db, eventos.TIPO_OTORGADO, c, c.fecha_otorgamiento)
+    db.commit()  # consentimiento + auditoria (+ evento en el outbox) en una sola transaccion
     log.info("evento=OTORGADO cliente=%s consentimiento=%s", c.cliente_id, c.id)
     return a_salida(c)
 
@@ -226,7 +270,10 @@ def revocar(
             detalle=f"fuente={c.fuente}",
         )
     )
-    db.commit()  # el 200 solo sale cuando estado y auditoria ya estan guardados (t0 del experimento)
+    registrar_evento(db, eventos.TIPO_REVOCADO, c, c.fecha_revocacion)
+    # El 200 solo sale cuando estado, auditoria y evento ya estan guardados. fecha_revocacion
+    # es el t0 del experimento (viaja en el evento como efectivoDesde).
+    db.commit()
     log.info("evento=REVOCADO cliente=%s consentimiento=%s", c.cliente_id, c.id)
     return a_salida(c)
 
@@ -302,3 +349,88 @@ def consultar_auditoria(
         )
         for r in db.scalars(q)
     ]
+
+
+# ---------- Sprint 3: estado del relay y datos del experimento ----------
+
+EXPERIMENTO_ADMIN_ENABLED = os.getenv("EXPERIMENTO_ADMIN_ENABLED", "false").lower() == "true"
+
+
+def _solo_experimento() -> None:
+    if not EXPERIMENTO_ADMIN_ENABLED:
+        raise HTTPException(404, "No disponible")
+
+
+def id_experimento(corrida: str, tipo: str, i: int) -> uuid.UUID:
+    return uuid.uuid5(eventos.NAMESPACE_EXPERIMENTO, f"{corrida}:{tipo}:{i}")
+
+
+class SemillaIn(BaseModel):
+    corrida: str = Field(min_length=1, max_length=40)
+    desde: int = Field(default=0, ge=0)
+    cantidad: int = Field(ge=1, le=200_000)
+
+
+@app.get("/admin/outbox", dependencies=[Depends(_solo_experimento)])
+def estado_outbox(db: Session = Depends(get_db)):
+    pendientes = db.scalar(select(func.count()).select_from(OutboxEvento).where(OutboxEvento.publicado_en.is_(None)))
+    total = db.scalar(select(func.count()).select_from(OutboxEvento))
+    r = eventos.relay
+    return {
+        "eventosHabilitados": eventos.EVENTOS_ENABLED,
+        "pendientes": pendientes,
+        "total": total,
+        "publicadosPorEsteProceso": r.publicados if r else 0,
+        "erroresRelay": r.errores if r else 0,
+        "ultimoErrorRelay": r.ultimo_error if r else None,
+    }
+
+
+@app.post("/admin/semilla", status_code=201, dependencies=[Depends(_solo_experimento)])
+def sembrar(datos: SemillaIn, db: Session = Depends(get_db)):
+    """Crea consentimientos activos con ids deterministas (y sus eventos Otorgado).
+
+    cliente i      -> uuid5(NS, "<corrida>:cliente:<i>")
+    consentimiento -> uuid5(NS, "<corrida>:consentimiento:<i>")
+    Es idempotente: lo que ya existe no se toca.
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    creados = 0
+    for inicio in range(datos.desde, datos.desde + datos.cantidad, 1000):
+        fin = min(inicio + 1000, datos.desde + datos.cantidad)
+        momento = ahora()
+        filas, outbox, auditoria = [], [], []
+        for i in range(inicio, fin):
+            c = Consentimiento(
+                id=id_experimento(datos.corrida, "consentimiento", i),
+                cliente_id=id_experimento(datos.corrida, "cliente", i),
+                fuente=FUENTE_OPEN_FINANCE,
+                alcance="senales_financieras",
+                estado=ESTADO_ACTIVO,
+                fecha_otorgamiento=momento,
+            )
+            filas.append({k: getattr(c, k) for k in ("id", "cliente_id", "fuente", "alcance", "estado", "fecha_otorgamiento")})
+            auditoria.append(
+                {"id": uuid.uuid4(), "fecha": momento, "evento": EVENTO_OTORGADO, "cliente_id": c.cliente_id,
+                 "consentimiento_id": c.id, "actor": "semilla", "detalle": f"corrida={datos.corrida}"}
+            )
+            if eventos.EVENTOS_ENABLED:
+                eid = uuid.uuid4()
+                outbox.append(
+                    {"id": eid, "tipo": eventos.TIPO_OTORGADO, "clave": str(c.cliente_id),
+                     "payload": eventos.payload_evento(eid, eventos.TIPO_OTORGADO, c, momento), "creado_en": momento}
+                )
+        ids_nuevos = set(
+            db.scalars(
+                pg_insert(Consentimiento).values(filas).on_conflict_do_nothing(index_elements=["id"]).returning(Consentimiento.id)
+            )
+        )
+        if ids_nuevos:
+            db.execute(insert(RegistroAuditoria), [a for a in auditoria if a["consentimiento_id"] in ids_nuevos])
+            nuevos_outbox = [o for o in outbox if uuid.UUID(o["payload"]["consentimientoId"]) in ids_nuevos]
+            if nuevos_outbox:
+                db.execute(insert(OutboxEvento), nuevos_outbox)
+        db.commit()
+        creados += len(ids_nuevos)
+    return {"corrida": datos.corrida, "desde": datos.desde, "cantidad": datos.cantidad, "creados": creados}

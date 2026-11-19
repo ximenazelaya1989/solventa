@@ -44,6 +44,29 @@ services:
     ports:
       - "16379:6379"
 
+  # Sprint 3 (EDA): broker de eventos. Un solo nodo en modo KRaft (sin ZooKeeper).
+  # Dentro de la red: kafka:9092. Desde el host (scripts): localhost:19094.
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: solventa-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:19094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 6
+    ports:
+      - "19094:9094"
+    restart: unless-stopped
+
   api-gateway:
     build: ./services/api-gateway
     container_name: solventa-api-gateway
@@ -89,6 +112,11 @@ services:
       CONSENT_CHECK_ENABLED: ${CONSENT_CHECK_ENABLED:-false}
       CONSENTIMIENTO_URL: http://consentimiento:8000
       CONSENT_CACHE_TTL_S: ${CONSENT_CACHE_TTL_S:-60}
+      # Sprint 3 / HU3.2.3: rest (EXP-007) | eventos (proyeccion local + falla cerrada por frescura)
+      CONSENT_MODE: ${CONSENT_MODE:-rest}
+      FRESCURA_LATIDO_MAX_S: ${FRESCURA_LATIDO_MAX_S:-2}
+      FRESCURA_LAG_MAX: ${FRESCURA_LAG_MAX:-500}
+      EXPERIMENTO_ADMIN_ENABLED: ${EXPERIMENTO_ADMIN_ENABLED:-false}
       JWT_SECRET: ${JWT_SECRET:-solventa-local}
       # EXP-009: llamada a Open Finance (apagada por defecto)
       OPEN_FINANCE_ENABLED: ${OPEN_FINANCE_ENABLED:-false}
@@ -103,6 +131,27 @@ services:
       redis:
         condition: service_started
     restart: unless-stopped
+
+  # Sprint 3 / HU3.2.3: worker que consume consentimiento.eventos y mantiene la
+  # proyeccion local de Perfilamiento. Misma imagen, otro comando.
+  # En C2 se detiene con: docker stop solventa-perfilamiento-consumidor
+  perfilamiento-consumidor:
+    build: ./services/perfilamiento
+    container_name: solventa-perfilamiento-consumidor
+    command: ["python", "-m", "app.consumidor"]
+    environment:
+      SERVICE_NAME: perfilamiento-consumidor
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/perfilamiento_db
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPICO: consentimiento.eventos
+      KAFKA_GRUPO: perfilamiento
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    profiles: ["eda"]
+    restart: "no"
 
   mock-open-finance:
     build: ./services/mock-open-finance
@@ -142,6 +191,12 @@ services:
       SERVICE_NAME: consentimiento
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/consentimiento_db
       JWT_SECRET: ${JWT_SECRET:-solventa-local}
+      # Sprint 3 / HU3.2.3: outbox + relay hacia Kafka (apagado por defecto)
+      EVENTOS_ENABLED: ${EVENTOS_ENABLED:-false}
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPICO: consentimiento.eventos
+      KAFKA_PARTICIONES: "6"
+      EXPERIMENTO_ADMIN_ENABLED: ${EXPERIMENTO_ADMIN_ENABLED:-false}
     ports:
       - "18005:8000"
     depends_on:

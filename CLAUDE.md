@@ -14,11 +14,11 @@ Cada integrante implementa **su propio experimento** (EXP-006 a EXP-010) sobre e
 |---|---|---|---|---|
 | `services/api-gateway` | NestJS | — | 18080 | Punto de entrada. `POST /v1/cotizaciones` reenvia a Cotizacion. Sin JWT ni cuota todavia (EXP-010 / EXP-008). |
 | `services/cotizacion` | FastAPI | `cotizacion_db` | 18001 | `POST /cotizaciones`: prima = prima del producto x (1 + (100 - score)/200), score desde Perfilamiento por REST. |
-| `services/perfilamiento` | FastAPI | `perfilamiento_db` (+ Redis) | 18002 | `GET /perfiles/{clienteId}`, `POST /perfiles`. Modulos por experimento: `consentimiento.py` (EXP-007) y `open_finance.py` (EXP-009: llamada al mock con `OPEN_FINANCE_ENABLED`; con `CIRCUIT_BREAKER_ENABLED=true` suma circuit breaker, bulkhead de 10, cache en Redis y perfil por defecto; expone `/ready` y `/admin/open-finance/*`). Redis solo se usa con ese flag. |
+| `services/perfilamiento` | FastAPI | `perfilamiento_db` (+ Redis) | 18002 | `GET /perfiles/{clienteId}`, `POST /perfiles`. Modulos por experimento: `consentimiento.py` (EXP-007) y `open_finance.py` (EXP-009: llamada al mock con `OPEN_FINANCE_ENABLED`; con `CIRCUIT_BREAKER_ENABLED=true` suma circuit breaker, bulkhead de 10, cache en Redis y perfil por defecto; expone `/ready` y `/admin/open-finance/*`). Redis solo se usa con ese flag. Sprint 3 (HU3.2.3): `eventos.py` (proyeccion `consentimientos_proyeccion` + guardia de frescura) y el worker `python -m app.consumidor` (servicio `perfilamiento-consumidor`, perfil `eda`), activos con `CONSENT_MODE=eventos`. |
 | `services/mock-open-finance` | FastAPI | — | 18009 | Mock **compartido** (EXP-009 y EXP-007). `GET /senales/{clienteId}`; `POST /admin/fail` (`ok`/`error503`/`lento2s`); `GET /admin/estado` (modo, `llamadasPorCliente`, `cambios` con hora); `POST /admin/reset`. |
 | `services/pagos` | NestJS | `pagos_db` | 18003 | Entidad `Pago` (llave de idempotencia unica). EXP-006. |
 | `services/siniestros` | NestJS | `siniestros_db` | 18004 | `Siniestro` (herencia de tabla unica) + `Perito`. EXP-006. |
-| `services/consentimiento` | FastAPI | `consentimiento_db` | 18005 | Tabla `consentimientos` (estado `activo`/`revocado`). Solo `/health`; los endpoints y el `audit_log` los agrega EXP-007. |
+| `services/consentimiento` | FastAPI | `consentimiento_db` | 18005 | Tabla `consentimientos` (estado `activo`/`revocado`). Solo `/health`; los endpoints y el `audit_log` los agrega EXP-007. Sprint 3 (HU3.2.3): `outbox_eventos` + relay a Kafka (`eventos.py`) con `EVENTOS_ENABLED=true`. |
 | `services/distribucion-socios` | NestJS | `socios_db` | 18006 | `SocioDistribucion` (`apiKey`: dato sensible). |
 | `services/suscripcion-polizas` | NestJS | `suscripcion_db` | 18007 | `Suscripcion` + `Poliza` (`@VersionColumn`). Ya no hay emision atomica con Pagos: cruza servicios. |
 | `services/fraude-reportes` | NestJS | `fraude_db` | 18008 | Fraude, reportes regulatorios y reaseguro. |
@@ -46,14 +46,15 @@ Postgres local en `localhost:15432` (usuario/clave `postgres`), Redis en `16379`
 - Nombres de entidades, tablas y enums en español, acorde al dominio.
 - Las entidades se referencian entre servicios por `uuid` simple (`clienteId`, `polizaId`, ...), nunca con relaciones TypeORM entre servicios. Solo `Poliza` ↔ `Suscripcion` (mismo servicio) tiene `@OneToOne`.
 - Liveness `/health` **sin consultar BD ni dependencias**: es una tactica de EXP-006 (el ALB no debe retirar replicas por una caida de la BD) y de EXP-009 (readiness de Perfilamiento solo verifica Redis).
-- Flags de los experimentos (apagados por defecto): `OPEN_FINANCE_ENABLED` (Perfilamiento consulta el mock), `RATE_LIMIT_ENABLED`, `JWT_VALIDATION_ENABLED`, `CIRCUIT_BREAKER_ENABLED`, `CONSENT_CHECK_ENABLED`, `RETRY_IDEMPOTENCY_ENABLED`.
+- Flags de los experimentos (apagados por defecto): `OPEN_FINANCE_ENABLED` (Perfilamiento consulta el mock), `RATE_LIMIT_ENABLED`, `JWT_VALIDATION_ENABLED`, `CIRCUIT_BREAKER_ENABLED`, `CONSENT_CHECK_ENABLED`, `RETRY_IDEMPOTENCY_ENABLED`. Sprint 3: `EVENTOS_ENABLED` (Consentimiento publica eventos), `CONSENT_MODE=eventos` (Perfilamiento autoriza con la proyeccion local), `EXPERIMENTO_ADMIN_ENABLED` (endpoints `/admin/*` de semilla y medicion).
+- Sprint 3 (rama `eda`): el broker es Kafka (`kafka` en docker-compose, KRaft de un nodo; `kafka:9092` en la red, `localhost:19094` desde el host). Topico `consentimiento.eventos`, 6 particiones, clave = `clienteId`.
 - Prettier: comillas simples y comas finales (`.prettierrc`). `strictPropertyInitialization` desactivado: columnas con `!`.
 - Columnas de dinero: `numeric` + `numericTransformer` (`services/pagos/src/common/numeric.transformer.ts`), no `float`.
 - Cada servicio debe poder construirse y desplegarse **solo desde su carpeta** (cada experimento corre en la cuenta de AWS de su dueño).
 
 ## Experimentos (docs/)
 
-Una subcarpeta por experimento; el PDF de resultados y analisis va dentro de ella. Los nombres no cambian: `HU10.1.3-Giovanna` (EXP-009), `HU7.2.1-Ximena` (EXP-006), `HU5.1.2-Daniela` (EXP-008), `HU5.1.1-Génesis` (EXP-010), `HU3.2.1-Diego` (EXP-007).
+Una subcarpeta por experimento; el PDF de resultados y analisis va dentro de ella. Los nombres no cambian: `HU10.1.3-Giovanna` (EXP-009), `HU7.2.1-Ximena` (EXP-006), `HU5.1.2-Daniela` (EXP-008), `HU5.1.1-Génesis` (EXP-010), `HU3.2.1-Diego` (EXP-007). Sprint 3 (rama `eda`): `HU3.2.3-Diego` (revocacion masiva propagada por eventos).
 
 ## Nota sobre el contexto de negocio
 

@@ -6,10 +6,15 @@ breaker, bulkhead, cache) son de EXP-009 y viven en open_finance.py.
 
 EXP-007: la validacion de consentimiento vive en consentimiento.py y se conecta
 como dependencia de GET /perfiles (corre antes del cuerpo del endpoint).
+
+Sprint 3 (HU3.2.3): con CONSENT_MODE=eventos esa validacion lee la proyeccion local
+de consentimientos (eventos.py), que mantiene el worker `python -m app.consumidor`.
+Los endpoints /admin/eventos/* y /admin/semilla-perfiles son solo para el experimento.
 """
 import os
 import time
 import uuid
+from datetime import datetime
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,7 +22,8 @@ from sqlalchemy import JSON, Float, Uuid, create_engine, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
-from .consentimiento import verificar_acceso
+from . import eventos
+from .consentimiento import CONSENT_MODE, verificar_acceso
 from .open_finance import router as open_finance_router
 from .open_finance import senales_open_finance
 
@@ -27,6 +33,7 @@ DATABASE_URL = os.getenv(
 )
 
 CLIENTE_DEMO = uuid.UUID("11111111-1111-1111-1111-111111111111")
+NAMESPACE_EXPERIMENTO = uuid.UUID("5b0e7b9e-3f0a-4c1e-9a52-2f1d6a3c0e11")  # igual que en Consentimiento
 
 _opciones_engine = {"pool_pre_ping": True}
 if not DATABASE_URL.startswith("sqlite"):
@@ -88,6 +95,8 @@ def iniciar() -> None:
             if intento == 19:
                 raise
             time.sleep(2)
+    if CONSENT_MODE == "eventos":
+        eventos.crear_tablas()
     with SessionLocal() as db:  # un cliente demo para probar la cadena completa
         if db.scalar(select(PerfilRiesgo).where(PerfilRiesgo.cliente_id == CLIENTE_DEMO)) is None:
             db.add(PerfilRiesgo(cliente_id=CLIENTE_DEMO, score=70, senales_open_finance={"origen": "seed"}))
@@ -122,3 +131,85 @@ def crear_perfil(datos: PerfilIn, db: Session = Depends(get_db)):
     db.add(perfil)
     db.commit()
     return a_salida(perfil)
+
+
+# ---------- Sprint 3: datos y mediciones del experimento (HU3.2.3) ----------
+
+EXPERIMENTO_ADMIN_ENABLED = os.getenv("EXPERIMENTO_ADMIN_ENABLED", "false").lower() == "true"
+
+
+def _solo_experimento() -> None:
+    if not EXPERIMENTO_ADMIN_ENABLED:
+        raise HTTPException(404, "No disponible")
+
+
+class SemillaIn(BaseModel):
+    corrida: str = Field(min_length=1, max_length=40)
+    desde: int = Field(default=0, ge=0)
+    cantidad: int = Field(ge=1, le=200_000)
+
+
+@app.post("/admin/semilla-perfiles", status_code=201, dependencies=[Depends(_solo_experimento)])
+def sembrar_perfiles(datos: SemillaIn, db: Session = Depends(get_db)):
+    """Perfiles para los clientes del experimento (mismos ids deterministas que Consentimiento)."""
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    creados = 0
+    for inicio in range(datos.desde, datos.desde + datos.cantidad, 2000):
+        fin = min(inicio + 2000, datos.desde + datos.cantidad)
+        filas = [
+            {"id": uuid.uuid4(), "cliente_id": uuid.uuid5(NAMESPACE_EXPERIMENTO, f"{datos.corrida}:cliente:{i}"),
+             "score": 40 + (i % 50), "senales_open_finance": {"origen": "semilla", "corrida": datos.corrida}}
+            for i in range(inicio, fin)
+        ]
+        r = db.execute(pg_insert(PerfilRiesgo).values(filas).on_conflict_do_nothing(index_elements=["cliente_id"]))
+        db.commit()
+        creados += r.rowcount
+    return {"corrida": datos.corrida, "creados": creados}
+
+
+@app.get("/admin/eventos/estado", dependencies=[Depends(_solo_experimento)])
+def estado_eventos():
+    from sqlalchemy import func
+
+    f = eventos.frescura()
+    with eventos.SesionEventos() as db:
+        e = db.get(eventos.EstadoConsumidor, eventos.GRUPO_CONSUMIDOR)
+        proyeccion = db.scalar(select(func.count()).select_from(eventos.ConsentimientoProyeccion))
+        revocados = db.scalar(
+            select(func.count()).select_from(eventos.ConsentimientoProyeccion)
+            .where(eventos.ConsentimientoProyeccion.vigente.is_(False))
+        )
+    return {
+        "modo": CONSENT_MODE,
+        "alDia": f.al_dia,
+        "motivo": f.motivo,
+        "latidoEdadS": f.latido_edad_s,
+        "lag": f.lag,
+        "aplicados": e.aplicados if e else 0,
+        "duplicados": e.duplicados if e else 0,
+        "obsoletos": e.obsoletos if e else 0,
+        "instancia": e.instancia if e else None,
+        "clientesEnProyeccion": proyeccion,
+        "revocadosEnProyeccion": revocados,
+    }
+
+
+@app.get("/admin/eventos/aplicados.csv", dependencies=[Depends(_solo_experimento)])
+def exportar_aplicados(desde: datetime | None = None):
+    """t0 (efectivo_desde) y t1 (aplicado_en) de cada evento, para analisis.py."""
+    from fastapi.responses import StreamingResponse
+
+    E = eventos.EventoAplicado
+
+    def filas():
+        yield "evento_id,tipo,cliente_id,efectivo_desde,aplicado_en,particion,offset,obsoleto\n"
+        with eventos.SesionEventos() as db:
+            q = select(E).order_by(E.aplicado_en).execution_options(yield_per=5000)
+            if desde is not None:
+                q = q.where(E.aplicado_en >= desde)
+            for r in db.scalars(q):
+                yield (f"{r.evento_id},{r.tipo},{r.cliente_id},{r.efectivo_desde.isoformat()},"
+                       f"{r.aplicado_en.isoformat()},{r.particion},{r.offset},{int(r.obsoleto)}\n")
+
+    return StreamingResponse(filas(), media_type="text/csv")
