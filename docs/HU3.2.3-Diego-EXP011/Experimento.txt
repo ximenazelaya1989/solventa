@@ -1,0 +1,35 @@
+EXP-011 · Revocación masiva de consentimiento propagada por eventos (EDA)
+Responsable: Diego Morales · Atributo: Seguridad · Escenario vinculado: HU3.2.3 (QS-044)
+ADR que sustenta: ADR-01 (Kafka como bróker único), ADR-02 (Outbox transaccional), ADR-03 (Convención de eventos y tópicos)
+(Copia de la planeación registrada en Hélix)
+
+HIPÓTESIS DE DISEÑO
+Si Consentimiento publica el evento ConsentimientoRevocado mediante un outbox transaccional hacia Kafka (clave de partición = cliente), y Perfilamiento lo consume con un consumidor idempotente que actualiza una proyección local de consentimientos y niega el acceso cuando no está al día (falla cerrada por latido y lag), entonces, ante una revocación masiva de 60.000 consentimientos en 10 minutos con 100 consultas/s y la caída del consumidor durante 60 s, la ventana de exposición será p99 ≤ 5 s y máximo ≤ 10 s, sin revocaciones perdidas, sin accesos con consentimiento revocado después de 10 s y con la consulta en p95 ≤ 300 ms. En operación normal se espera una ventana p99 ≈ 1 s. El riesgo principal es el lag que se acumula mientras el consumidor está caído; la falla cerrada lo convierte en rechazos (pérdida de disponibilidad) y no en accesos indebidos.
+
+TÁCTICAS Y PATRONES
+Notificación por evento (ConsentimientoRevocado) con proyección local de consentimientos en Perfilamiento; Outbox transaccional + relay hacia Kafka; falla cerrada por frescura (latido > 2 s o lag > 500 eventos → se niega el acceso); consumidor idempotente con orden por clave (partición por clienteId y commit manual del offset después de aplicar).
+
+DISEÑO DEL EXPERIMENTO
+Montaje: Consentimiento (FastAPI + PostgreSQL con tabla outbox + relay que publica a Kafka, tópico consentimiento.eventos con 6 particiones y clave clienteId). Perfilamiento: API (2 tareas) + worker consumidor (grupo "perfilamiento") que actualiza la proyección consentimientos_proyeccion en su propia base de datos y reporta latido y lag cada 500 ms. Relojes sincronizados con Amazon Time Sync.
+
+Datos: 60.000 clientes con consentimiento vigente que serán revocados y 5.000 clientes de control que siguen vigentes.
+
+Corridas:
+C1 – Ráfaga: un script en Python revoca los 60.000 consentimientos a 100/s; en paralelo, el mismo script (experimento.py, Python asyncio) genera 100 consultas/s a GET /perfiles/{clienteId}, mezclando clientes revocados y de control.
+C2 – Ráfaga + caos: igual a C1, pero en el minuto 3 se detiene el worker consumidor por 60 s y luego se reinicia.
+C3 – Duplicados y orden: se reinyectan 1.000 eventos ya procesados y 100 pares otorgar→revocar del mismo cliente; se verifica que el estado final de la proyección sea correcto.
+
+Medición: t0 = momento en que se confirma la revocación en Consentimiento (campo efectivoDesde del evento). t1 = momento en que Perfilamiento deja de entregar los datos de ese cliente: el que ocurra primero entre aplicar el evento (log del worker) y cerrar el acceso por falla cerrada, siempre que siga cerrado hasta que se aplique el evento. Validación externa: 300 clientes de muestra consultados cada 200 ms para registrar el primer 403 o 503. Ventana de exposición = t1 − t0.
+
+Métricas: ventana de exposición (p50, p95, p99, máx.); revocaciones confirmadas frente a aplicadas; respuestas 200 a clientes revocados con t > t0 + 10 s (log de accesos); rechazos a clientes de control (C1); lag máximo y tiempo de recuperación (C2); latencia p95 de GET /perfiles.
+
+Criterio de aceptación: en C1 y C2, p99 ≤ 5 s y máx. ≤ 10 s; 0 eventos perdidos; 0 accesos indebidos; en C1, 0 rechazos a clientes de control y p95 ≤ 300 ms; en C3, estado final correcto. Si cualquiera falla, la hipótesis queda refutada.
+
+RECURSOS REQUERIDOS
+AWS Academy (us-east-1): ECS Fargate (Consentimiento, Perfilamiento API ×2, worker), Kafka en una EC2 t3.medium (Docker, modo KRaft), RDS PostgreSQL (consentimiento_db y perfilamiento_db), una EC2 generadora (scripts en Python: semilla.py, experimento.py, duplicados_orden.py y analisis.py) y CloudWatch Logs.
+
+ELEMENTOS DE ARQUITECTURA INVOLUCRADOS
+Componentes: Consentimiento (API Consentimientos, tabla outbox, relay publicador) y Perfilamiento (API Perfiles con guardia de frescura, worker consumidor, proyección consentimientos_proyeccion). Conector: tópico Kafka consentimiento.eventos (6 particiones, clave clienteId), grupo de consumidores "perfilamiento". Vistas: componentes, despliegue y concurrencia (EDA).
+
+ESFUERZO ESTIMADO
+24 horas-persona: outbox y relay (5 h), worker, proyección y falla cerrada (6 h), Kafka y despliegue en AWS (5 h), scripts de carga y medición (4 h), análisis y documentación (4 h).

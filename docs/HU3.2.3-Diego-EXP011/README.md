@@ -1,6 +1,18 @@
 # HU3.2.3 · Revocación masiva de consentimiento propagada por eventos (Sprint 3 · EDA)
 
-**Responsable:** Diego Morales · **Atributo:** seguridad · **Escenario:** QS-044
+**Responsable:** Diego Morales · **Atributo:** seguridad · **Experimento:** EXP-011 · **Escenario:** QS-044
+
+ADR: ADR-01 (Kafka), ADR-02 (outbox), ADR-03 (convención de eventos).
+
+## Contenido de la carpeta
+
+| Carpeta / archivo | Qué va |
+|---|---|
+| `Experimento.txt` | Planeación registrada en Hélix (hipótesis, tácticas y diseño) |
+| `scripts/` | Semilla, corridas C1/C2 (`experimento.py`), C3 (`duplicados_orden.py`) y `analisis.py` |
+| `infra/` | Plantilla y comandos del despliegue en AWS |
+| `resultados/` | Evidencia final de C1, C2 y C3 copiada desde `scripts/resultados/` (CSV, `resumen.md`, `c3.json`, capturas) |
+| `Resultados_y_analisis_EXP-011_Diego_Morales.pdf` | Informe de resultados, análisis y conclusión (obligatorio) |
 
 ## ASR
 
@@ -48,8 +60,8 @@ Con los flags apagados todo funciona como en EXP-007.
 EVENTOS_ENABLED=true CONSENT_CHECK_ENABLED=true CONSENT_MODE=eventos EXPERIMENTO_ADMIN_ENABLED=true \
   docker compose --profile eda up -d --build postgres kafka consentimiento perfilamiento perfilamiento-consumidor
 
-cd docs/HU3.2.3-Diego/scripts
-pip install httpx PyJWT confluent-kafka
+cd docs/HU3.2.3-Diego-EXP011/scripts
+pip install -r requirements.txt
 export JWT_SECRET=solventa-local
 
 # C1 – Ráfaga
@@ -70,7 +82,8 @@ KAFKA_BOOTSTRAP=localhost:19094 python duplicados_orden.py --corrida c3
 ```
 
 Cada corrida usa ids nuevos (por el nombre de la corrida), así que se pueden repetir sin limpiar la BD.
-Los resultados quedan en `resultados/<corrida>/` (`resumen.md` trae la tabla contra el criterio de aceptación).
+Los resultados quedan en `scripts/resultados/<corrida>/` (`resumen.md` trae la tabla contra el criterio de aceptación).
+Esa carpeta está en `.gitignore` para no subir corridas de prueba: al terminar, copia las corridas definitivas a `../resultados/`.
 
 En AWS es lo mismo cambiando `CONSENTIMIENTO_URL` y `PERFILAMIENTO_URL` (ALB), `KAFKA_BOOTSTRAP` (EC2 de Kafka)
 y los comandos de caos (`aws ecs update-service ... --desired-count 0` / `1` sobre el servicio del worker).

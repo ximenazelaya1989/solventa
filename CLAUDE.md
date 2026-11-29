@@ -54,7 +54,7 @@ Postgres local en `localhost:15432` (usuario/clave `postgres`), Redis en `16379`
 
 ## Experimentos (docs/)
 
-Una subcarpeta por experimento; el PDF de resultados y analisis va dentro de ella. Los nombres no cambian: `HU10.1.3-Giovanna` (EXP-009), `HU7.2.1-Ximena` (EXP-006), `HU5.1.2-Daniela` (EXP-008), `HU5.1.1-Génesis` (EXP-010), `HU3.2.1-Diego` (EXP-007). Sprint 3 (rama `eda`): `HU3.2.3-Diego` (revocacion masiva propagada por eventos).
+Una subcarpeta por experimento; el PDF de resultados y analisis va dentro de ella. Los nombres no cambian: `HU10.1.3-Giovanna` (EXP-009), `HU7.2.1-Ximena` (EXP-006), `HU5.1.2-Daniela` (EXP-008), `HU5.1.1-Génesis` (EXP-010), `HU3.2.1-Diego` (EXP-007). Sprint 3 (rama `eda`, sufijo con el numero de experimento): `HU3.2.3-Diego-EXP011`, `H7.2.1-Ximena-EXP012`, `HU10.1.3-Giovanna-EXP014`, `H4.3.1-Génesis-EXP015`, `HU1.3.1-Daniela-EXP016`.
 
 ## Nota sobre el contexto de negocio
 
