@@ -1,10 +1,10 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm';
 
-// Sprint 3 / EXP-012 (H7.2.1): outbox transaccional (ADR-02).
+// Sprint 3 / EXP-012 (H7.2.1): outbox transaccional.
 // La fila se inserta en la MISMA transaccion que aprueba el siniestro: si la
 // aprobacion se confirma, su evento SiniestroAprobado existe; si falla, no
 // existe ninguno de los dos. El relay la publica en Kafka y marca publicadoEn.
-// Mismo esquema que en Consentimiento (convencion del equipo, ADR-03).
+// Mismo esquema que en Consentimiento (convencion del equipo).
 @Entity('outbox_eventos')
 @Index('ix_outbox_pendientes', ['creadoEn'], { where: '"publicado_en" IS NULL' })
 export class OutboxEvento {

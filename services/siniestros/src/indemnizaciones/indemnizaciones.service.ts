@@ -110,7 +110,7 @@ export class IndemnizacionesService {
     };
   }
 
-  // Sprint 3 / EXP-012 (H7.2.1): integracion por eventos (ADR-02).
+  // Sprint 3 / EXP-012 (H7.2.1): integracion por eventos.
   // La aprobacion y el evento SiniestroAprobado se guardan en UNA transaccion
   // (outbox transaccional). Siniestros responde 202 sin esperar a Pagos: si
   // Pagos esta caido, el evento queda retenido en Kafka y se paga al volver.

@@ -18,7 +18,7 @@ import {
 const num = (v: string | undefined, d: number) => Number(v ?? d);
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Sprint 3 / EXP-012 (H7.2.1): relay outbox -> Kafka (ADR-02).
+// Sprint 3 / EXP-012 (H7.2.1): relay outbox -> Kafka.
 //  1. Lee un lote de filas sin publicar con FOR UPDATE SKIP LOCKED (varias
 //     replicas de Siniestros pueden correr el relay sin pisarse).
 //  2. Las publica en siniestros.eventos con clave = siniestroId, productor

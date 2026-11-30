@@ -1,7 +1,7 @@
 import { Admin, Kafka, logLevel } from 'kafkajs';
 
-// Sprint 3 / EXP-012 (H7.2.1): integracion por eventos sobre Kafka (ADR-01).
-// Convencion del equipo (ADR-03): topicos <servicio>.<algo>, clave = id de la
+// Sprint 3 / EXP-012 (H7.2.1): integracion por eventos sobre Kafka.
+// Convencion del equipo: topicos <servicio>.<algo>, clave = id de la
 // entidad de negocio, eventos con eventoId, tipo, version y ocurridoEn.
 export const EVENTOS_ACTIVOS = process.env.EVENT_DRIVEN_ENABLED === 'true';
 

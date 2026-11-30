@@ -132,11 +132,11 @@ Resources:
       BackupRetentionPeriod: 0
       DeletionProtection: false
 
-  # ---------------------------------------------------------------- Kafka (ADR-01)
+  # ---------------------------------------------------------------- Kafka
   # Tres brokers KRaft (broker + controller) en una EC2, factor de replicacion 3 y
   # min.insync.replicas=2: un mensaje confirmado con acks=all esta en al menos
   # 2 brokers. En AWS Academy no hay garantia de poder crear MSK; mismo protocolo,
-  # mismo codigo, solo cambia KAFKA_BOOTSTRAP (ADR-01).
+  # mismo codigo, solo cambia KAFKA_BOOTSTRAP.
   Kafka:
     Type: AWS::EC2::Instance
     Properties:

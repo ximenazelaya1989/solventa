@@ -2,8 +2,6 @@
 
 **Responsable:** Ximena Zelaya · **Atributo:** disponibilidad · **Experimento:** EXP-012 · **Escenario:** QS-048 (H7.2.1 · Disponibilidad (2))
 
-ADR: ADR-01 (Kafka), ADR-02 (outbox), ADR-03 (convención de eventos).
-
 ## ASR
 
 Pagos se cae por completo durante **1 minuto** mientras se aprueban indemnizaciones a **50 TPS**
@@ -48,7 +46,7 @@ y failover de 2-4 s a 10 TPS) la falla es total, 15-30× más larga, con 5× la 
 
 Con `EVENT_DRIVEN_ENABLED=false` (valor por defecto) ambos servicios se comportan como en el EXP-006.
 
-Eventos (ADR-03): `SiniestroAprobado` en `siniestros.eventos` (12 particiones, clave `siniestroId`) y
+Eventos (convención del equipo): `SiniestroAprobado` en `siniestros.eventos` (12 particiones, clave `siniestroId`) y
 `PagoRealizado` en `pagos.eventos`; campos `eventoId`, `tipo`, `version`, `ocurridoEn` e ids, sin datos personales.
 
 ## Contenido
