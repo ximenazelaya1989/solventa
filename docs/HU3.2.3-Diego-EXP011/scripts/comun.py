@@ -9,6 +9,8 @@ NAMESPACE_EXPERIMENTO = uuid.UUID("5b0e7b9e-3f0a-4c1e-9a52-2f1d6a3c0e11")  # igu
 JWT_SECRET = os.getenv("JWT_SECRET", "solventa-local")
 CONSENTIMIENTO_URL = os.getenv("CONSENTIMIENTO_URL", "http://localhost:18005").rstrip("/")
 PERFILAMIENTO_URL = os.getenv("PERFILAMIENTO_URL", "http://localhost:18002").rstrip("/")
+# En AWS el ALB usa un certificado autofirmado: TLS_VERIFY=false (el trafico sigue cifrado).
+VERIFY = os.getenv("TLS_VERIFY", "true").lower() != "false"
 
 
 def cliente_id(corrida: str, i: int) -> uuid.UUID:

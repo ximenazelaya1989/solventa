@@ -1,0 +1,8 @@
+{
+  "duplicadosDetectados": 1000,
+  "duplicadosEnviados": 1000,
+  "obsoletosDetectados": 100,
+  "obsoletosEnviados": 100,
+  "clientesConEstadoFinalIncorrecto": [],
+  "cumple": true
+}

@@ -1,13 +1,14 @@
 """Corridas C1 (rafaga) y C2 (rafaga + caos) del experimento HU3.2.3.
 
-Ejecuta tres cosas al mismo tiempo durante la rafaga:
-  - Rafaga de revocaciones: POST /consentimientos/{id}/revocacion a --tasa por segundo.
-  - Carga de fondo: GET /perfiles/{clienteId} a --tps por segundo
-    (la mitad a clientes ya revocados o por revocar, la mitad al grupo de control).
-  - Sondas: una de cada (revocar / sondas) revocaciones se consulta cada 200 ms
-    desde que se confirma hasta el primer 403/503 (validacion externa de la ventana).
-C2 agrega --caos-detener / --caos-reanudar: comandos que apagan y prenden el
-worker consumidor de Perfilamiento (docker local o ECS en AWS).
+Lanza dos procesos que arrancan sincronizados (un solo proceso de Python no alcanza a
+generar ~250 peticiones HTTPS/s y retrasa sus propias mediciones):
+  - Proceso "rafaga": POST /consentimientos/{id}/revocacion a --tasa por segundo, y las
+    sondas: una de cada (revocar / sondas) revocaciones se consulta cada 200 ms desde que
+    se confirma hasta el primer 403/503 (validacion externa de la ventana).
+  - Proceso "carga": GET /perfiles/{clienteId} a --tps por segundo (la mitad a clientes ya
+    revocados o por revocar, la mitad al grupo de control).
+El proceso principal ejecuta el caos de C2 (--caos-detener / --caos-reanudar): comandos que
+apagan y prenden el worker consumidor de Perfilamiento (docker local o ECS en AWS).
 
   python experimento.py --corrida c1 --revocar 60000 --control 5000
   python experimento.py --corrida c2 --revocar 60000 --control 5000 \
@@ -20,28 +21,47 @@ Deja revocaciones.csv, accesos.csv, sondas.csv y caos.csv en resultados/<corrida
 import argparse
 import asyncio
 import csv
+import multiprocessing as mp
 import random
+import subprocess
 import time
 from pathlib import Path
 
 import httpx
 
-from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL, cliente_id, consentimiento_id, token_cliente, token_lector
+from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL, VERIFY, cliente_id, consentimiento_id, token_cliente, token_lector
 
 
-class Experimento:
-    def __init__(self, a):
-        self.a = a
-        self.revocaciones: list[dict] = []
-        self.accesos: list[dict] = []
-        self.sondas: list[dict] = []
-        self.caos: list[dict] = []
-        self.enviadas = 0  # cuantas revocaciones ya se lanzaron
+def guardar(directorio: Path, nombre: str, filas: list) -> None:
+    directorio.mkdir(parents=True, exist_ok=True)
+    with open(directorio / f"{nombre}.csv", "w", newline="") as f:
+        if filas:
+            w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
+            w.writeheader()
+            w.writerows(filas)
+
+
+def cliente_http(a) -> httpx.AsyncClient:
+    limites = httpx.Limits(max_connections=a.concurrencia * 2, max_keepalive_connections=a.concurrencia * 2)
+    return httpx.AsyncClient(timeout=10, limits=limites, verify=VERIFY)
+
+
+async def esperar_hasta(epoch: float) -> None:
+    espera = epoch - time.time()
+    if espera > 0:
+        await asyncio.sleep(espera)
+
+
+# ---------------------------------------------------------------- proceso "rafaga"
+class Rafaga:
+    def __init__(self, a, inicio: float):
+        self.a, self.inicio = a, inicio
+        self.revocaciones = []
+        self.sondas = []
         self.lector = {"Authorization": f"Bearer {token_lector()}"}
         self.paso_sonda = max(1, a.revocar // max(1, a.sondas))
-        self.fin_carga = 0.0
+        self.tareas_sonda = []
 
-    # ---------- rafaga de revocaciones ----------
     async def revocar(self, http, sem, i: int):
         cid, kid = cliente_id(self.a.corrida, i), consentimiento_id(self.a.corrida, i)
         async with sem:
@@ -58,21 +78,8 @@ class Experimento:
         self.revocaciones.append({"i": i, "cliente_id": cid, "t_envio": t_envio, "t_respuesta": t_resp,
                                   "status": status, "fecha_revocacion": fecha})
         if status == 200 and i % self.paso_sonda == 0:
-            asyncio.create_task(self.sondear(http, i, cid, fecha))
+            self.tareas_sonda.append(asyncio.create_task(self.sondear(http, i, cid, fecha)))
 
-    async def rafaga(self, http):
-        sem = asyncio.Semaphore(self.a.concurrencia)
-        inicio = time.monotonic()
-        tareas = []
-        for i in range(self.a.revocar):
-            espera = inicio + i / self.a.tasa - time.monotonic()
-            if espera > 0:
-                await asyncio.sleep(espera)
-            self.enviadas = i + 1
-            tareas.append(asyncio.create_task(self.revocar(http, sem, i)))
-        await asyncio.gather(*tareas)
-
-    # ---------- sondas ----------
     async def sondear(self, http, i, cid, fecha):
         t_inicio = time.time()
         primera, motivo = "", ""
@@ -88,7 +95,52 @@ class Experimento:
         self.sondas.append({"i": i, "cliente_id": cid, "fecha_revocacion": fecha, "t_primera_negacion": primera,
                             "status_negacion": motivo})
 
-    # ---------- carga de fondo ----------
+    async def progreso(self, fin: float):
+        while time.time() < fin:
+            await asyncio.sleep(10)
+            ok = sum(1 for r in self.revocaciones if r["status"] == 200)
+            print(f"[rafaga] revocaciones confirmadas {ok}/{self.a.revocar}  sondas {len(self.sondas)}", flush=True)
+
+    async def correr(self):
+        sem = asyncio.Semaphore(self.a.concurrencia)
+        async with cliente_http(self.a) as http:
+            await esperar_hasta(self.inicio)
+            vigilante = asyncio.create_task(self.progreso(self.inicio + self.a.revocar / self.a.tasa + 60))
+            tareas = []
+            for i in range(self.a.revocar):
+                await esperar_hasta(self.inicio + i / self.a.tasa)
+                tareas.append(asyncio.create_task(self.revocar(http, sem, i)))
+            await asyncio.gather(*tareas)
+            await asyncio.gather(*self.tareas_sonda)
+            vigilante.cancel()
+
+
+def proceso_rafaga(a, inicio: float):
+    r = Rafaga(a, inicio)
+    try:
+        asyncio.run(r.correr())
+    finally:
+        d = Path(a.salida) / a.corrida
+        guardar(d, "revocaciones", r.revocaciones)
+        guardar(d, "sondas", r.sondas)
+        ok = [x for x in r.revocaciones if x["status"] == 200]
+        dur = max((x["t_envio"] for x in r.revocaciones), default=inicio) - inicio
+        print(f"[rafaga] fin: {len(ok)}/{a.revocar} confirmadas; envio en {dur:.0f} s "
+              f"({len(r.revocaciones) / max(dur, 1):.1f}/s, meta {a.tasa:.0f}/s)", flush=True)
+
+
+# ---------------------------------------------------------------- proceso "carga"
+class Carga:
+    def __init__(self, a, inicio: float):
+        self.a, self.inicio = a, inicio
+        self.accesos = []
+        self.lector = {"Authorization": f"Bearer {token_lector()}"}
+        self.fin = inicio + a.revocar / a.tasa + a.cola_s
+
+    def revocadas_hasta_ahora(self) -> int:
+        """Cuantas revocaciones ya se lanzaron segun el plan (el otro proceso va al mismo ritmo)."""
+        return max(1, min(self.a.revocar, int((time.time() - self.inicio) * self.a.tasa)))
+
     async def consultar(self, http, sem, cid, grupo):
         async with sem:
             t_envio = time.time()
@@ -101,67 +153,59 @@ class Experimento:
         self.accesos.append({"t_envio": t_envio, "t_respuesta": t_resp, "latencia_ms": round((t_resp - t_envio) * 1000, 2),
                              "cliente_id": cid, "grupo": grupo, "status": status})
 
-    async def carga(self, http):
-        sem = asyncio.Semaphore(self.a.concurrencia)
-        inicio = time.monotonic()
-        k = 0
-        tareas = []
-        while time.monotonic() < self.fin_carga:
-            espera = inicio + k / self.a.tps - time.monotonic()
-            if espera > 0:
-                await asyncio.sleep(espera)
-            if random.random() < 0.5:
-                # cliente del grupo a revocar: sesgado a los ya revocados (los recientes son los interesantes)
-                tope = max(1, self.enviadas)
-                i = random.randrange(max(0, tope - 3000), tope) if random.random() < 0.7 else random.randrange(tope)
-                grupo = "revocado"
-            else:
-                i = self.a.revocar + random.randrange(self.a.control)
-                grupo = "control"
-            tareas.append(asyncio.create_task(self.consultar(http, sem, cliente_id(self.a.corrida, i), grupo)))
-            k += 1
-        await asyncio.gather(*tareas)
-
-    # ---------- caos (C2) ----------
-    async def caos_fn(self):
-        if not self.a.caos_detener:
-            return
-        await asyncio.sleep(self.a.caos_en)
-        for accion, cmd in (("detener", self.a.caos_detener), ("reanudar", self.a.caos_reanudar)):
-            t = time.time()
-            p = await asyncio.create_subprocess_shell(cmd)
-            await p.wait()
-            self.caos.append({"accion": accion, "t": t, "t_fin_comando": time.time(), "comando": cmd, "codigo": p.returncode})
-            print(f"[caos] {accion}: '{cmd}' -> {p.returncode}")
-            if accion == "detener":
-                await asyncio.sleep(self.a.caos_dur)
+    async def progreso(self):
+        while time.time() < self.fin:
+            await asyncio.sleep(10)
+            neg = sum(1 for r in self.accesos if r["status"] in (403, 503))
+            print(f"[carga]  consultas {len(self.accesos)} (negadas {neg})", flush=True)
 
     async def correr(self):
-        duracion = self.a.revocar / self.a.tasa
-        self.fin_carga = time.monotonic() + duracion + self.a.cola_s
-        limites = httpx.Limits(max_connections=self.a.concurrencia * 2, max_keepalive_connections=self.a.concurrencia * 2)
-        async with httpx.AsyncClient(timeout=10, limits=limites, verify=False) as http:
-            await asyncio.gather(self.rafaga(http), self.carga(http), self.caos_fn(), self.progreso())
-            await asyncio.sleep(self.a.sonda_max_s)  # deja terminar las sondas pendientes
+        sem = asyncio.Semaphore(self.a.concurrencia)
+        async with cliente_http(self.a) as http:
+            await esperar_hasta(self.inicio)
+            vigilante = asyncio.create_task(self.progreso())
+            tareas, k = [], 0
+            while time.time() < self.fin:
+                await esperar_hasta(self.inicio + k / self.a.tps)
+                if random.random() < 0.5:
+                    # cliente del grupo a revocar: sesgado a los ya revocados (los recientes son los interesantes)
+                    tope = self.revocadas_hasta_ahora()
+                    i = random.randrange(max(0, tope - 3000), tope) if random.random() < 0.7 else random.randrange(tope)
+                    grupo = "revocado"
+                else:
+                    i = self.a.revocar + random.randrange(max(1, self.a.control))
+                    grupo = "control"
+                tareas.append(asyncio.create_task(self.consultar(http, sem, cliente_id(self.a.corrida, i), grupo)))
+                k += 1
+            await asyncio.gather(*tareas)
+            vigilante.cancel()
 
-    async def progreso(self):
-        while time.monotonic() < self.fin_carga:
-            await asyncio.sleep(10)
-            ok = sum(1 for r in self.revocaciones if r["status"] == 200)
-            neg = sum(1 for r in self.accesos if r["status"] in (403, 503))
-            print(f"revocaciones {ok}/{self.enviadas}  consultas {len(self.accesos)} (negadas {neg})  sondas {len(self.sondas)}")
 
-    def guardar(self):
-        d = Path(self.a.salida) / self.a.corrida
-        d.mkdir(parents=True, exist_ok=True)
-        for nombre, filas in (("revocaciones", self.revocaciones), ("accesos", self.accesos),
-                              ("sondas", self.sondas), ("caos", self.caos)):
-            with open(d / f"{nombre}.csv", "w", newline="") as f:
-                if filas:
-                    w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
-                    w.writeheader()
-                    w.writerows(filas)
-        print(f"Resultados en {d}")
+def proceso_carga(a, inicio: float):
+    c = Carga(a, inicio)
+    try:
+        asyncio.run(c.correr())
+    finally:
+        guardar(Path(a.salida) / a.corrida, "accesos", c.accesos)
+        dur = c.fin - inicio
+        print(f"[carga]  fin: {len(c.accesos)} consultas en {dur:.0f} s "
+              f"({len(c.accesos) / max(dur, 1):.1f}/s, meta {a.tps:.0f}/s)", flush=True)
+
+
+# ---------------------------------------------------------------- proceso principal (caos)
+def caos(a, inicio: float) -> list:
+    eventos = []
+    if not a.caos_detener:
+        return eventos
+    time.sleep(max(0.0, inicio + a.caos_en - time.time()))
+    for accion, cmd in (("detener", a.caos_detener), ("reanudar", a.caos_reanudar)):
+        t = time.time()
+        codigo = subprocess.run(cmd, shell=True).returncode
+        eventos.append({"accion": accion, "t": t, "t_fin_comando": time.time(), "comando": cmd, "codigo": codigo})
+        print(f"[caos]   {accion}: '{cmd}' -> {codigo}", flush=True)
+        if accion == "detener":
+            time.sleep(a.caos_dur)
+    return eventos
 
 
 def main():
@@ -181,11 +225,20 @@ def main():
     ap.add_argument("--caos-reanudar", default="")
     ap.add_argument("--salida", default="resultados")
     a = ap.parse_args()
-    e = Experimento(a)
+
+    inicio = time.time() + 3  # los dos procesos arrancan en el mismo instante
+    procesos = [mp.Process(target=proceso_rafaga, args=(a, inicio)),
+                mp.Process(target=proceso_carga, args=(a, inicio))]
+    for p in procesos:
+        p.start()
+    eventos_caos = []
     try:
-        asyncio.run(e.correr())
+        eventos_caos = caos(a, inicio)
+        for p in procesos:
+            p.join()
     finally:
-        e.guardar()
+        guardar(Path(a.salida) / a.corrida, "caos", eventos_caos)
+    print(f"Resultados en {Path(a.salida) / a.corrida}")
 
 
 if __name__ == "__main__":

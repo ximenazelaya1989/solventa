@@ -10,7 +10,7 @@ ADR: ADR-01 (Kafka), ADR-02 (outbox), ADR-03 (convención de eventos).
 |---|---|
 | `Experimento.txt` | Planeación registrada en Hélix (hipótesis, tácticas y diseño) |
 | `scripts/` | Semilla, corridas C1/C2 (`experimento.py`), C3 (`duplicados_orden.py`) y `analisis.py` |
-| `infra/` | Plantilla y comandos del despliegue en AWS |
+| `infra/` | CloudFormation (`exp011.yaml`), scripts `01`–`05` y `GUIA.md` con el paso a paso en AWS y qué mostrar en el video |
 | `resultados/` | Evidencia final de C1, C2 y C3 copiada desde `scripts/resultados/` (CSV, `resumen.md`, `c3.json`, capturas) |
 | `Resultados_y_analisis_EXP-011_Diego_Morales.pdf` | Informe de resultados, análisis y conclusión (obligatorio) |
 

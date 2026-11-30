@@ -24,13 +24,14 @@ from pathlib import Path
 
 import httpx
 
-from comun import PERFILAMIENTO_URL
+from comun import PERFILAMIENTO_URL, VERIFY
 
 META_P99_S, META_MAX_S, META_P95_MS = 5.0, 10.0, 300.0
 
 
 def ts(iso: str) -> float:
-    return datetime.fromisoformat(iso).timestamp()
+    # Python 3.9 (la EC2) no acepta el sufijo "Z" en fromisoformat
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
 
 def pct(v, p):
@@ -74,7 +75,7 @@ def main():
     if a.aplicados:
         texto = Path(a.aplicados).read_text()
     else:
-        texto = httpx.get(f"{PERFILAMIENTO_URL}/admin/eventos/aplicados.csv", timeout=300).text
+        texto = httpx.get(f"{PERFILAMIENTO_URL}/admin/eventos/aplicados.csv", timeout=300, verify=VERIFY).text
         (d / "aplicados.csv").write_text(texto)
     aplicados = {}
     for r in csv.DictReader(io.StringIO(texto)):

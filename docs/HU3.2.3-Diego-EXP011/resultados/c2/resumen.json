@@ -1,0 +1,60 @@
+{
+  "corrida": "c2",
+  "revocacionesConfirmadas": 60000,
+  "revocacionesAplicadas": 60000,
+  "revocacionesPerdidas": 0,
+  "ventanaExposicionS": {
+    "n": 60000,
+    "min": 0.0,
+    "p50": 0.11857354640960693,
+    "p95": 0.23809386491775514,
+    "p99": 0.28620606660842896,
+    "max": 1.6249358654022217,
+    "promedio": 0.12222522573471069
+  },
+  "ventanaAplicacionS": {
+    "n": 60000,
+    "min": 0.0060749053955078125,
+    "p50": 0.15339398384094238,
+    "p95": 49.756930100917835,
+    "p99": 74.50994929790497,
+    "max": 82.95068883895874,
+    "promedio": 5.512765995422999
+  },
+  "ventanaSondasS": {
+    "n": 300,
+    "min": 0.010331869125366211,
+    "p50": 0.2335747480392456,
+    "p95": 2.545387780666354,
+    "p99": 5.016811757087706,
+    "max": 11.893334865570068,
+    "promedio": 0.5849767446517944
+  },
+  "sondasSinNegacion": 0,
+  "accesosIndebidosDespuesDe10s": 0,
+  "accesosConcedidosDespuesDeT0": 122,
+  "consultasTotales": 63001,
+  "consultasControl": 31237,
+  "rechazosControl": {
+    "503": 4120
+  },
+  "periodosFallaCerrada": [
+    {
+      "inicio": 1796000027.8318048,
+      "fin": 1796000110.920653,
+      "duracionS": 83.09
+    }
+  ],
+  "segundosEnFallaCerrada": 83.09,
+  "latenciaP95Ms": 1531.3360000000002,
+  "latenciaP99Ms": 4653.1211999999905,
+  "criterios": {
+    "p99 ventana <= 5 s": true,
+    "max ventana <= 10 s": true,
+    "0 revocaciones perdidas": true,
+    "0 accesos indebidos despues de 10 s": true,
+    "0 rechazos falsos a control": true,
+    "p95 consulta <= 300 ms": false
+  },
+  "hipotesis": "REFUTADA"
+}

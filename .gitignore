@@ -63,3 +63,6 @@ __pycache__/
 # Resultados locales de los scripts de experimentos
 docs/*/scripts/resultados/
 __pycache__/
+
+# Archivos de trabajo de Claude (no van al repo)
+Claude outputs/

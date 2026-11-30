@@ -96,7 +96,15 @@ def iniciar() -> None:
                 raise
             time.sleep(2)
     if CONSENT_MODE == "eventos":
-        eventos.crear_tablas()
+        # El worker tambien crea estas tablas al arrancar: si chocan, se reintenta.
+        for intento in range(10):
+            try:
+                eventos.crear_tablas()
+                break
+            except Exception:
+                if intento == 9:
+                    raise
+                time.sleep(2)
     with SessionLocal() as db:  # un cliente demo para probar la cadena completa
         if db.scalar(select(PerfilRiesgo).where(PerfilRiesgo.cliente_id == CLIENTE_DEMO)) is None:
             db.add(PerfilRiesgo(cliente_id=CLIENTE_DEMO, score=70, senales_open_finance={"origen": "seed"}))
@@ -162,9 +170,12 @@ def sembrar_perfiles(datos: SemillaIn, db: Session = Depends(get_db)):
              "score": 40 + (i % 50), "senales_open_finance": {"origen": "semilla", "corrida": datos.corrida}}
             for i in range(inicio, fin)
         ]
-        r = db.execute(pg_insert(PerfilRiesgo).values(filas).on_conflict_do_nothing(index_elements=["cliente_id"]))
+        nuevos = db.scalars(
+            pg_insert(PerfilRiesgo).values(filas).on_conflict_do_nothing(index_elements=["cliente_id"])
+            .returning(PerfilRiesgo.id)
+        ).all()
         db.commit()
-        creados += r.rowcount
+        creados += len(nuevos)
     return {"corrida": datos.corrida, "creados": creados}
 
 

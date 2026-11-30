@@ -1,0 +1,3 @@
+accion,t,t_fin_comando,comando,codigo
+detener,1796000023.2114146,1796000024.0796235,aws ecs update-service --cluster solventa-exp011 --service perfilamiento-consumidor --desired-count 0 --query service.desiredCount,0
+reanudar,1796000084.130905,1796000084.9519558,aws ecs update-service --cluster solventa-exp011 --service perfilamiento-consumidor --desired-count 1 --query service.desiredCount,0

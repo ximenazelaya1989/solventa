@@ -1,0 +1,490 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  EXP-011 (HU3.2.3, Diego) - Revocacion masiva de consentimiento propagada por eventos (EDA).
+  Kafka (un nodo KRaft en EC2), Consentimiento con outbox + relay, Perfilamiento API (2 tareas)
+  y el worker consumidor en ECS Fargate detras de un ALB con HTTPS (certificado autofirmado),
+  una RDS PostgreSQL cifrada por servicio y una EC2 para los scripts del experimento.
+  Pensado para AWS Academy Learner Lab (usa LabRole y LabInstanceProfile).
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC por defecto de la cuenta
+  SubnetA:
+    Type: AWS::EC2::Subnet::Id
+    Description: Subred publica de la zona A
+  SubnetB:
+    Type: AWS::EC2::Subnet::Id
+    Description: Subred publica de la zona B (distinta de la A)
+  CertificateArn:
+    Type: String
+    Description: ARN del certificado autofirmado (ACM o IAM) para el listener HTTPS del ALB
+  DbPassword:
+    Type: String
+    NoEcho: true
+    AllowedPattern: '^[A-Za-z0-9]{8,40}$'
+    ConstraintDescription: solo letras y numeros, 8 a 40 caracteres (va dentro de una URL)
+    Description: Clave del usuario postgres de las dos RDS
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Llave compartida HS256 para firmar y validar los JWT
+  FrescuraLatidoMax:
+    Type: Number
+    Default: 2
+    Description: Segundos sin latido del worker antes de fallar cerrado (variable fija del experimento)
+  FrescuraLagMax:
+    Type: Number
+    Default: 500
+    Description: Eventos de lag del worker antes de fallar cerrado (variable fija del experimento)
+  AllowedCidr:
+    Type: String
+    Default: 0.0.0.0/0
+    Description: Desde donde se permite SSH a las EC2 (carga y Kafka)
+  KeyName:
+    Type: String
+    Default: vockey
+    Description: Par de llaves de las EC2 (en Learner Lab es vockey)
+  ImageTag:
+    Type: String
+    Default: exp011
+  CargaInstanceType:
+    Type: String
+    Default: c5.large
+    Description: >
+      Tipo de la EC2 de carga. No usar t3 (CPU con creditos): al agotarlos la CPU baja a ~20 %
+      y el generador mide tarde sus propias respuestas (latencia del cliente, no del servidor).
+  ConsentimientoTareas:
+    Type: Number
+    Default: 2
+    Description: Tareas de Consentimiento (con 1 la CPU llega a ~85 % a 100 revocaciones/s)
+
+Resources:
+  # ================================================================ Redes
+  # El ALB recibe HTTPS (443). Los scripts llegan desde la EC2 de carga por la IP publica del ALB.
+  AlbSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: exp011 - ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+
+  # Las tareas de ECS solo aceptan trafico que venga del ALB.
+  ServiciosSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: exp011 - tareas de ECS
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 8000, ToPort: 8000, SourceSecurityGroupId: !Ref AlbSG }
+
+  CargaSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: exp011 - EC2 de carga (scripts del experimento)
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref AllowedCidr }
+
+  # Al broker solo llegan las tareas de ECS (productor y consumidor) y la EC2 de carga (C3).
+  KafkaSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: exp011 - broker Kafka
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 9092, ToPort: 9092, SourceSecurityGroupId: !Ref ServiciosSG }
+        - { IpProtocol: tcp, FromPort: 9092, ToPort: 9092, SourceSecurityGroupId: !Ref CargaSG }
+        - { IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref AllowedCidr }
+
+  # Las bases solo aceptan a las tareas de ECS y a la EC2 de carga (para revisar con psql).
+  BaseDatosSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: exp011 - RDS
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref ServiciosSG }
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref CargaSG }
+
+  # ================================================================ Broker de eventos
+  # ADR-01: Kafka como broker unico. En AWS Academy no se usa MSK: un nodo Kafka 3.8 (KRaft)
+  # en Docker con la misma API. Topico consentimiento.eventos: 6 particiones (lo crea el relay).
+  Kafka:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}'
+      InstanceType: t3.medium
+      KeyName: !Ref KeyName
+      IamInstanceProfile: LabInstanceProfile
+      SubnetId: !Ref SubnetA
+      SecurityGroupIds: [!Ref KafkaSG]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-kafka' }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -x
+          dnf install -y docker
+          systemctl enable --now docker
+          TOKEN=$(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
+          IP=$(curl -s -H "X-aws-ec2-metadata-token: ${!TOKEN}" http://169.254.169.254/latest/meta-data/local-ipv4)
+          docker run -d --name kafka --restart always -p 9092:9092 \
+            -e KAFKA_NODE_ID=1 \
+            -e KAFKA_PROCESS_ROLES=broker,controller \
+            -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 \
+            -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://${!IP}:9092 \
+            -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT \
+            -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093 \
+            -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
+            -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT \
+            -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+            -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 \
+            -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
+            -e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 \
+            -e KAFKA_NUM_PARTITIONS=6 \
+            -e KAFKA_LOG_RETENTION_HOURS=168 \
+            apache/kafka:3.8.0
+          # Atajo para el video: ver el lag del grupo perfilamiento
+          cat > /usr/local/bin/lag <<'EOF'
+          #!/bin/bash
+          docker exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group perfilamiento
+          EOF
+          chmod +x /usr/local/bin/lag
+          touch /home/ec2-user/LISTO
+
+  # ================================================================ Datos
+  SubredesBD:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: exp011 - subredes de las bases de datos
+      SubnetIds: [!Ref SubnetA, !Ref SubnetB]
+
+  # Database per Service: consentimiento_db (consentimientos, audit_log, outbox_eventos) es solo de
+  # Consentimiento; perfilamiento_db (perfiles, proyeccion, eventos_aplicados, estado_consumidor) solo
+  # de Perfilamiento. Cifrado en reposo (StorageEncrypted).
+  ConsentimientoBD:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: !Sub ${AWS::StackName}-consentimiento
+      Engine: postgres
+      DBInstanceClass: db.t3.small
+      AllocatedStorage: '20'
+      DBName: consentimiento_db
+      MasterUsername: postgres
+      MasterUserPassword: !Ref DbPassword
+      StorageEncrypted: true
+      DBSubnetGroupName: !Ref SubredesBD
+      VPCSecurityGroups: [!Ref BaseDatosSG]
+      MultiAZ: false
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 0
+      DeletionProtection: false
+
+  PerfilamientoBD:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: !Sub ${AWS::StackName}-perfilamiento
+      Engine: postgres
+      DBInstanceClass: db.t3.small
+      AllocatedStorage: '20'
+      DBName: perfilamiento_db
+      MasterUsername: postgres
+      MasterUserPassword: !Ref DbPassword
+      StorageEncrypted: true
+      DBSubnetGroupName: !Ref SubredesBD
+      VPCSecurityGroups: [!Ref BaseDatosSG]
+      MultiAZ: false
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 0
+      DeletionProtection: false
+
+  # ================================================================ Balanceador
+  Alb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub ${AWS::StackName}-alb
+      Scheme: internet-facing
+      Subnets: [!Ref SubnetA, !Ref SubnetB]
+      SecurityGroups: [!Ref AlbSG]
+      LoadBalancerAttributes:
+        - { Key: idle_timeout.timeout_seconds, Value: '180' }  # la semilla y la descarga del CSV tardan
+
+  PerfilamientoTG:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ${AWS::StackName}-perfilamiento
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8000
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: '5' }
+
+  ConsentimientoTG:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ${AWS::StackName}-consentimiento
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8000
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: '5' }
+
+  # Cifrado en transito: HTTPS con el certificado autofirmado. Por defecto va a Perfilamiento.
+  ListenerHttps:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Port: 443
+      Protocol: HTTPS
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      Certificates: [{ CertificateArn: !Ref CertificateArn }]
+      DefaultActions: [{ Type: forward, TargetGroupArn: !Ref PerfilamientoTG }]
+
+  # /admin/semilla-perfiles y /admin/eventos/* son de Perfilamiento (va antes que la regla de Consentimiento).
+  ReglaAdminPerfilamiento:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ListenerHttps
+      Priority: 5
+      Conditions: [{ Field: path-pattern, Values: ['/admin/semilla-perfiles', '/admin/eventos/*'] }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref PerfilamientoTG }]
+
+  ReglaConsentimiento:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ListenerHttps
+      Priority: 10
+      Conditions: [{ Field: path-pattern, Values: ['/consentimientos*', '/auditoria*', '/admin/outbox', '/admin/semilla'] }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref ConsentimientoTG }]
+
+  # ================================================================ ECS Fargate
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AWS::StackName}
+      RetentionInDays: 7
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Ref AWS::StackName
+
+  # Productor: outbox transaccional + relay hacia Kafka (ADR-02).
+  ConsentimientoTarea:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AWS::StackName}-consentimiento
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '1024'
+      Memory: '2048'
+      ExecutionRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      TaskRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      ContainerDefinitions:
+        - Name: consentimiento
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/solventa-consentimiento:${ImageTag}
+          PortMappings: [{ ContainerPort: 8000 }]
+          Environment:
+            - { Name: SERVICE_NAME, Value: consentimiento }
+            - { Name: DATABASE_URL, Value: !Sub 'postgresql+psycopg://postgres:${DbPassword}@${ConsentimientoBD.Endpoint.Address}:5432/consentimiento_db?sslmode=require' }
+            - { Name: DB_POOL_MAX, Value: '20' }
+            - { Name: JWT_SECRET, Value: !Ref JwtSecret }
+            # HU3.2.3: tacticas bajo prueba
+            - { Name: EVENTOS_ENABLED, Value: 'true' }
+            - { Name: KAFKA_BOOTSTRAP, Value: !Sub '${Kafka.PrivateIp}:9092' }
+            - { Name: KAFKA_TOPICO, Value: consentimiento.eventos }
+            - { Name: KAFKA_PARTICIONES, Value: '6' }
+            - { Name: KAFKA_REPLICAS, Value: '1' }
+            - { Name: EXPERIMENTO_ADMIN_ENABLED, Value: 'true' }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: consentimiento
+
+  # API de Perfilamiento: autoriza con la proyeccion local y falla cerrada por frescura.
+  PerfilamientoTarea:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AWS::StackName}-perfilamiento
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '1024'
+      Memory: '2048'
+      ExecutionRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      TaskRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      ContainerDefinitions:
+        - Name: perfilamiento
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/solventa-perfilamiento:${ImageTag}
+          PortMappings: [{ ContainerPort: 8000 }]
+          Environment:
+            - { Name: SERVICE_NAME, Value: perfilamiento }
+            - { Name: DATABASE_URL, Value: !Sub 'postgresql+psycopg://postgres:${DbPassword}@${PerfilamientoBD.Endpoint.Address}:5432/perfilamiento_db?sslmode=require' }
+            - { Name: DB_POOL_MAX, Value: '20' }
+            - { Name: JWT_SECRET, Value: !Ref JwtSecret }
+            # HU3.2.3: tacticas bajo prueba
+            - { Name: CONSENT_CHECK_ENABLED, Value: 'true' }
+            - { Name: CONSENT_MODE, Value: eventos }
+            - { Name: FRESCURA_LATIDO_MAX_S, Value: !Ref FrescuraLatidoMax }
+            - { Name: FRESCURA_LAG_MAX, Value: !Ref FrescuraLagMax }
+            - { Name: KAFKA_GRUPO, Value: perfilamiento }
+            - { Name: EXPERIMENTO_ADMIN_ENABLED, Value: 'true' }
+            # Flags de los demas experimentos: apagados (variables controladas)
+            - { Name: OPEN_FINANCE_ENABLED, Value: 'false' }
+            - { Name: CIRCUIT_BREAKER_ENABLED, Value: 'false' }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: perfilamiento
+
+  # Worker consumidor: misma imagen que Perfilamiento, otro comando. En C2 se apaga y se prende.
+  ConsumidorTarea:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AWS::StackName}-perfilamiento-consumidor
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      TaskRoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/LabRole
+      ContainerDefinitions:
+        - Name: perfilamiento-consumidor
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/solventa-perfilamiento:${ImageTag}
+          Command: [python, -m, app.consumidor]
+          StopTimeout: 10
+          Environment:
+            - { Name: SERVICE_NAME, Value: perfilamiento-consumidor }
+            - { Name: DATABASE_URL, Value: !Sub 'postgresql+psycopg://postgres:${DbPassword}@${PerfilamientoBD.Endpoint.Address}:5432/perfilamiento_db?sslmode=require' }
+            - { Name: KAFKA_BOOTSTRAP, Value: !Sub '${Kafka.PrivateIp}:9092' }
+            - { Name: KAFKA_TOPICO, Value: consentimiento.eventos }
+            - { Name: KAFKA_GRUPO, Value: perfilamiento }
+            - { Name: LATIDO_S, Value: '0.5' }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: consumidor
+
+  ConsentimientoServicio:
+    Type: AWS::ECS::Service
+    DependsOn: [ReglaConsentimiento]
+    Properties:
+      ServiceName: consentimiento
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      TaskDefinition: !Ref ConsentimientoTarea
+      DesiredCount: !Ref ConsentimientoTareas  # cada tarea corre su relay; se reparten el outbox con SKIP LOCKED
+      HealthCheckGracePeriodSeconds: 60
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED  # sin NAT: la IP publica deja bajar la imagen de ECR
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref ServiciosSG]
+      LoadBalancers: [{ ContainerName: consentimiento, ContainerPort: 8000, TargetGroupArn: !Ref ConsentimientoTG }]
+
+  PerfilamientoServicio:
+    Type: AWS::ECS::Service
+    DependsOn: [ListenerHttps, ReglaAdminPerfilamiento]
+    Properties:
+      ServiceName: perfilamiento
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      TaskDefinition: !Ref PerfilamientoTarea
+      DesiredCount: 2
+      HealthCheckGracePeriodSeconds: 60
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref ServiciosSG]
+      LoadBalancers: [{ ContainerName: perfilamiento, ContainerPort: 8000, TargetGroupArn: !Ref PerfilamientoTG }]
+
+  ConsumidorServicio:
+    Type: AWS::ECS::Service
+    DependsOn: [PerfilamientoServicio]
+    Properties:
+      ServiceName: perfilamiento-consumidor
+      Cluster: !Ref Cluster
+      LaunchType: FARGATE
+      TaskDefinition: !Ref ConsumidorTarea
+      DesiredCount: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref SubnetA, !Ref SubnetB]
+          SecurityGroups: [!Ref ServiciosSG]
+
+  # ================================================================ EC2 de carga
+  Carga:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}'
+      InstanceType: !Ref CargaInstanceType
+      KeyName: !Ref KeyName
+      IamInstanceProfile: LabInstanceProfile
+      SubnetId: !Ref SubnetA
+      SecurityGroupIds: [!Ref CargaSG]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-carga' }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -x
+          dnf install -y python3-pip tmux jq postgresql15
+          pip3 install httpx==0.28.1 PyJWT==2.10.1 confluent-kafka==2.6.1
+          cat > /home/ec2-user/exp011.env <<'EOF'
+          export AWS_DEFAULT_REGION=${AWS::Region}
+          export STACK=${AWS::StackName}
+          export CONSENTIMIENTO_URL=https://${Alb.DNSName}
+          export PERFILAMIENTO_URL=https://${Alb.DNSName}
+          export TLS_VERIFY=false
+          export KAFKA_BOOTSTRAP=${Kafka.PrivateIp}:9092
+          export JWT_SECRET='${JwtSecret}'
+          export PGPASSWORD='${DbPassword}'
+          export CONS_DB=${ConsentimientoBD.Endpoint.Address}
+          export PERF_DB=${PerfilamientoBD.Endpoint.Address}
+          export LOG_GROUP=${Logs}
+          # C2: apagar y prender el worker consumidor
+          export CAOS_DETENER="aws ecs update-service --cluster ${AWS::StackName} --service perfilamiento-consumidor --desired-count 0 --query service.desiredCount"
+          export CAOS_REANUDAR="aws ecs update-service --cluster ${AWS::StackName} --service perfilamiento-consumidor --desired-count 1 --query service.desiredCount"
+          EOF
+          chown ec2-user:ec2-user /home/ec2-user/exp011.env
+          echo 'source ~/exp011.env' >> /home/ec2-user/.bashrc
+          touch /home/ec2-user/LISTO
+
+Outputs:
+  AlbDns:
+    Description: DNS del ALB (HTTPS 443; /consentimientos* y /admin/outbox a Consentimiento, el resto a Perfilamiento)
+    Value: !GetAtt Alb.DNSName
+  KafkaIpPrivada:
+    Value: !GetAtt Kafka.PrivateIp
+  KafkaIpPublica:
+    Description: Para entrar por SSH y ver el lag (comando lag)
+    Value: !GetAtt Kafka.PublicIp
+  ConsentimientoBD:
+    Value: !GetAtt ConsentimientoBD.Endpoint.Address
+  PerfilamientoBD:
+    Value: !GetAtt PerfilamientoBD.Endpoint.Address
+  EcsCluster:
+    Value: !Ref Cluster
+  LogGroup:
+    Value: !Ref Logs
+  CargaIpPublica:
+    Description: IP de la EC2 de carga (cambia si el laboratorio la reinicia; los scripts la buscan solos)
+    Value: !GetAtt Carga.PublicIp

@@ -12,7 +12,7 @@ import time
 
 import httpx
 
-from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL
+from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL, VERIFY
 
 
 def main() -> None:
@@ -23,11 +23,11 @@ def main() -> None:
     a = ap.parse_args()
     total = a.revocar + a.control
 
-    with httpx.Client(timeout=300) as http:
+    with httpx.Client(timeout=300, verify=VERIFY) as http:
         antes = http.get(f"{PERFILAMIENTO_URL}/admin/eventos/estado").json()["clientesEnProyeccion"]
         creados = 0
-        for desde in range(0, total, 20000):
-            n = min(20000, total - desde)
+        for desde in range(0, total, 5000):
+            n = min(5000, total - desde)
             r = http.post(f"{CONSENTIMIENTO_URL}/admin/semilla", json={"corrida": a.corrida, "desde": desde, "cantidad": n})
             r.raise_for_status()
             p = http.post(f"{PERFILAMIENTO_URL}/admin/semilla-perfiles", json={"corrida": a.corrida, "desde": desde, "cantidad": n})

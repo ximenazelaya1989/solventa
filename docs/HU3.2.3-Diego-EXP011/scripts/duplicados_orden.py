@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 from confluent_kafka import Consumer, Producer
 
-from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL, cliente_id, consentimiento_id, token_cliente, token_lector
+from comun import CONSENTIMIENTO_URL, PERFILAMIENTO_URL, VERIFY, cliente_id, consentimiento_id, token_cliente, token_lector
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:19094")
 TOPICO = os.getenv("KAFKA_TOPICO", "consentimiento.eventos")
@@ -35,7 +35,7 @@ def main():
     ap.add_argument("--duplicados", type=int, default=1000)
     ap.add_argument("--salida", default="resultados")
     a = ap.parse_args()
-    http = httpx.Client(timeout=10, verify=False)
+    http = httpx.Client(timeout=10, verify=VERIFY)
     antes = http.get(f"{PERFILAMIENTO_URL}/admin/eventos/estado").json()
     producer = Producer({"bootstrap.servers": KAFKA_BOOTSTRAP, "acks": "all"})
 
@@ -69,7 +69,7 @@ def main():
             break
         time.sleep(1)
     for i, (cid, kid, rev) in revocaciones.items():
-        viejo = datetime.fromisoformat(rev["fechaRevocacion"]) - timedelta(seconds=1)
+        viejo = datetime.fromisoformat(rev["fechaRevocacion"].replace("Z", "+00:00")) - timedelta(seconds=1)
         ev = {"eventoId": str(uuid.uuid4()), "tipo": "ConsentimientoOtorgado", "version": 1, "clienteId": str(cid),
               "consentimientoId": str(kid), "fuente": "open_finance", "alcance": "senales_financieras",
               "efectivoDesde": viejo.isoformat(), "ocurridoEn": viejo.isoformat()}
