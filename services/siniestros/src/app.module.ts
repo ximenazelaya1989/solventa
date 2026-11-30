@@ -6,6 +6,10 @@ import { SiniestroAsistido } from './entities/siniestro-asistido.entity';
 import { IndemnizacionesController } from './indemnizaciones/indemnizaciones.controller';
 import { IndemnizacionesService } from './indemnizaciones/indemnizaciones.service';
 import { PagosClient } from './indemnizaciones/pagos.client';
+import { OutboxEvento } from './entities/outbox-evento.entity';
+import { RelayOutboxService } from './eventos/relay.service';
+import { ConsumidorPagosService } from './eventos/consumidor-pagos.service';
+import { AdminEventosController } from './eventos/admin-eventos.controller';
 
 @Module({
   imports: [
@@ -29,9 +33,19 @@ import { PagosClient } from './indemnizaciones/pagos.client';
       retryAttempts: 10,
       retryDelay: 3000,
     }),
-    TypeOrmModule.forFeature([SiniestroAsistido]),
+    TypeOrmModule.forFeature([SiniestroAsistido, OutboxEvento]),
   ],
-  controllers: [HealthController, IndemnizacionesController],
-  providers: [IndemnizacionesService, PagosClient],
+  controllers: [
+    HealthController,
+    IndemnizacionesController,
+    AdminEventosController,
+  ],
+  providers: [
+    IndemnizacionesService,
+    PagosClient,
+    // Sprint 3 / EXP-012: solo arrancan con EVENT_DRIVEN_ENABLED=true
+    RelayOutboxService,
+    ConsumidorPagosService,
+  ],
 })
 export class AppModule {}

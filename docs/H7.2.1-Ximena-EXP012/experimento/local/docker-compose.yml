@@ -1,0 +1,95 @@
+# EXP-012 (H7.2.1) - Ensayo local en tu PC con Docker (sin gastar creditos).
+# Levanta solo lo del experimento: Postgres, Kafka, Siniestros, Pagos y la
+# pasarela mock, con EVENT_DRIVEN_ENABLED=true.
+#
+#   cd docs\H7.2.1-Ximena-EXP012\experimento\local
+#   docker compose up -d --build
+#   curl.exe -X POST localhost:19104/siniestros/indemnizaciones -H "content-type: application/json" -d "{\"monto\":1000}"
+#   docker compose stop pagos      # caida total de Pagos: Siniestros sigue respondiendo 202
+#   docker compose start pagos     # Pagos retoma desde su ultimo offset y paga el backlog
+#   curl.exe localhost:19104/admin/eventos/estado
+#   curl.exe localhost:19103/admin/eventos/estado
+#   docker compose down -v
+name: exp012
+
+x-bd: &bd
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: postgres
+  DB_PASSWORD: postgres
+  DB_SYNCHRONIZE: "true"
+  DB_POOL_MAX: "20"
+
+x-kafka: &kafka
+  EVENT_DRIVEN_ENABLED: ${EVENT_DRIVEN_ENABLED:-true}
+  KAFKA_BOOTSTRAP: kafka:9092
+  KAFKA_REPLICAS: "1"
+  KAFKA_MIN_ISR: "1"
+  EXPERIMENTO_ADMIN_ENABLED: "true"
+  RETRY_IDEMPOTENCY_ENABLED: "true"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: siniestros_db
+    command: >
+      bash -c "echo 'CREATE DATABASE pagos_db;' > /docker-entrypoint-initdb.d/pagos.sql && exec docker-entrypoint.sh postgres"
+    ports: ["19132:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:19194
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports: ["19194:9094"]
+
+  pasarela:
+    build: ../../../../services/pasarela-mock
+    environment:
+      PORT: "8080"
+      PASARELA_LATENCIA_MS: "50"
+
+  siniestros:
+    build: ../../../../services/siniestros
+    environment:
+      <<: [*bd, *kafka]
+      PORT: "3000"
+      SERVICE_NAME: siniestros
+      DB_NAME: siniestros_db
+      PAGOS_URL: http://pagos:3000
+    ports: ["19104:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_started }
+    restart: unless-stopped
+
+  pagos:
+    build: ../../../../services/pagos
+    environment:
+      <<: [*bd, *kafka]
+      PORT: "3000"
+      SERVICE_NAME: pagos
+      DB_NAME: pagos_db
+      PASARELA_URL: http://pasarela:8080
+    ports: ["19103:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_started }
+    restart: unless-stopped

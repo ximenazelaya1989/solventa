@@ -18,6 +18,13 @@ export interface SolicitudDesembolso {
   moneda?: string;
 }
 
+// Sprint 3 / EXP-012: opciones del desembolso que llega por evento. En ese
+// flujo la idempotencia siempre esta activa (Kafka entrega al menos una vez).
+export interface OpcionesDesembolso {
+  forzarIdempotencia?: boolean;
+  eventoId?: string;
+}
+
 export interface ResultadoDesembolso {
   pago: Pago;
   // true cuando la llave ya existia: es un reintento y se devuelve el pago
@@ -77,9 +84,12 @@ export class PagosService {
     };
   }
 
-  async desembolsar(sol: SolicitudDesembolso): Promise<ResultadoDesembolso> {
+  async desembolsar(
+    sol: SolicitudDesembolso,
+    opciones: OpcionesDesembolso = {},
+  ): Promise<ResultadoDesembolso> {
     try {
-      return await this.procesar(sol);
+      return await this.procesar(sol, opciones);
     } catch (err) {
       if (esFallaTransitoria(err)) {
         throw new ServiceUnavailableException(
@@ -90,10 +100,14 @@ export class PagosService {
     }
   }
 
-  private async procesar(sol: SolicitudDesembolso): Promise<ResultadoDesembolso> {
+  private async procesar(
+    sol: SolicitudDesembolso,
+    opciones: OpcionesDesembolso,
+  ): Promise<ResultadoDesembolso> {
+    const idempotencia = this.idempotencia || opciones.forzarIdempotencia === true;
     // 1. Si la llave ya existe, es un reintento de una orden que este u otra
     //    replica ya recibio.
-    if (this.idempotencia) {
+    if (idempotencia) {
       const existente = await this.pagos.findOneBy({
         claveIdempotencia: sol.claveIdempotencia,
       });
@@ -114,13 +128,14 @@ export class PagosService {
           siniestroId: sol.siniestroId,
           polizaId: sol.polizaId ?? null,
           atendidoPor: instancia(),
+          eventoId: opciones.eventoId ?? null,
         }),
       );
     } catch (err) {
       const codigo = (err as QueryFailedError & { driverError?: { code?: string } })
         .driverError?.code;
       if (codigo === UNIQUE_VIOLATION) {
-        if (!this.idempotencia) {
+        if (!idempotencia) {
           throw new ConflictException('claveIdempotencia repetida');
         }
         const ganador = await this.pagos.findOneByOrFail({

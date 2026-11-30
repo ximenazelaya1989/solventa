@@ -4,11 +4,17 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { EstadoSiniestro } from '../entities/siniestro.entity';
 import { SiniestroAsistido } from '../entities/siniestro-asistido.entity';
+import { OutboxEvento } from '../entities/outbox-evento.entity';
+import {
+  EVENTOS_ACTIVOS,
+  TIPO_SINIESTRO_APROBADO,
+  VERSION_ESQUEMA,
+} from '../eventos/kafka';
 import { PagosClient } from './pagos.client';
 
 export interface SolicitudIndemnizacion {
@@ -26,7 +32,12 @@ export class IndemnizacionesService {
     @InjectRepository(SiniestroAsistido)
     private readonly siniestros: Repository<SiniestroAsistido>,
     private readonly pagos: PagosClient,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
+
+  get modo(): 'eventos' | 'sincrono' {
+    return EVENTOS_ACTIVOS ? 'eventos' : 'sincrono';
+  }
 
   // Flujo del experimento: el siniestro se aprueba y se ordena el desembolso.
   // 1. Se registra el siniestro APROBADO con su llave de idempotencia.
@@ -44,6 +55,10 @@ export class IndemnizacionesService {
       throw new BadRequestException('monto debe ser un numero positivo');
     }
     const moneda = sol.moneda ?? 'USD';
+
+    if (EVENTOS_ACTIVOS) {
+      return this.aprobarConEvento(clienteId, polizaId, monto, moneda);
+    }
 
     const id = randomUUID();
     const clave = `IND-${id}`;
@@ -92,6 +107,57 @@ export class IndemnizacionesService {
       duracionMs: r.duracionMs,
       atendidoPor: r.confirmacion.atendidoPor,
       reintentosActivos: this.pagos.reintentosActivos,
+    };
+  }
+
+  // Sprint 3 / EXP-012 (H7.2.1): integracion por eventos (ADR-02).
+  // La aprobacion y el evento SiniestroAprobado se guardan en UNA transaccion
+  // (outbox transaccional). Siniestros responde 202 sin esperar a Pagos: si
+  // Pagos esta caido, el evento queda retenido en Kafka y se paga al volver.
+  private async aprobarConEvento(
+    clienteId: string,
+    polizaId: string,
+    monto: number,
+    moneda: string,
+  ) {
+    const id = randomUUID();
+    const clave = `IND-${id}`;
+    const eventoId = randomUUID();
+    const ahora = new Date();
+    await this.ds.transaction(async (m) => {
+      await m.getRepository(SiniestroAsistido).insert({
+        id,
+        clienteId,
+        polizaId,
+        estado: EstadoSiniestro.APROBADO,
+        montoIndemnizacion: monto,
+        claveIdempotenciaPago: clave,
+      });
+      // Evento delgado (sin datos personales): solo ids y lo necesario para pagar.
+      await m.getRepository(OutboxEvento).insert({
+        id: eventoId,
+        tipo: TIPO_SINIESTRO_APROBADO,
+        clave: id,
+        payload: {
+          eventoId,
+          tipo: TIPO_SINIESTRO_APROBADO,
+          version: VERSION_ESQUEMA,
+          ocurridoEn: ahora.toISOString(),
+          siniestroId: id,
+          polizaId,
+          monto,
+          moneda,
+          claveIdempotencia: clave,
+        },
+      });
+    });
+    return {
+      siniestroId: id,
+      claveIdempotencia: clave,
+      estado: EstadoSiniestro.APROBADO,
+      eventoId,
+      desembolso: 'en_proceso',
+      modo: 'eventos',
     };
   }
 

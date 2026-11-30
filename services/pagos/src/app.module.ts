@@ -7,6 +7,8 @@ import { PagosController } from './pagos/pagos.controller';
 import { PagosService } from './pagos/pagos.service';
 import { PasarelaClient } from './pagos/pasarela.client';
 import { FallasController } from './admin/fallas.controller';
+import { ConsumidorSiniestrosService } from './eventos/consumidor-siniestros.service';
+import { AdminEventosController } from './eventos/admin-eventos.controller';
 
 const ms = (valor: string | undefined, porDefecto: number) =>
   Number(valor ?? porDefecto);
@@ -43,7 +45,17 @@ const ms = (valor: string | undefined, porDefecto: number) =>
     }),
     TypeOrmModule.forFeature([Pago]),
   ],
-  controllers: [HealthController, PagosController, FallasController],
-  providers: [PagosService, PasarelaClient],
+  controllers: [
+    HealthController,
+    PagosController,
+    FallasController,
+    AdminEventosController,
+  ],
+  providers: [
+    PagosService,
+    PasarelaClient,
+    // Sprint 3 / EXP-012: solo arranca con EVENT_DRIVEN_ENABLED=true
+    ConsumidorSiniestrosService,
+  ],
 })
 export class AppModule {}
