@@ -92,6 +92,13 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/cotizacion_db
       PERFILAMIENTO_URL: http://perfilamiento:8000
       PERFILAMIENTO_TIMEOUT_S: ${PERFILAMIENTO_TIMEOUT_S:-2.0}
+      # Sprint 3 (EXP-014/015/016): rest (control) | vista (vista local en Redis por eventos)
+      COTIZACION_MODO: ${COTIZACION_MODO:-rest}
+      REDIS_URL: redis://redis:6379/2
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPICO_PERFILES: perfilamiento.perfiles
+      KAFKA_GRUPO: cotizacion-perfiles
+      EXPERIMENTO_ADMIN_ENABLED: ${EXPERIMENTO_ADMIN_ENABLED:-false}
     ports:
       - "18001:8000"
     depends_on:
@@ -123,6 +130,11 @@ services:
       OPEN_FINANCE_URL: http://mock-open-finance:8000
       CIRCUIT_BREAKER_ENABLED: ${CIRCUIT_BREAKER_ENABLED:-false}
       OPEN_FINANCE_ADMIN_ENABLED: ${OPEN_FINANCE_ADMIN_ENABLED:-true}
+      # Sprint 3 (EXP-014/015/016): outbox + relay de PerfilActualizado (apagado por defecto)
+      PERFILES_EVENTOS_ENABLED: ${PERFILES_EVENTOS_ENABLED:-false}
+      KAFKA_BOOTSTRAP: kafka:9092
+      KAFKA_TOPICO_PERFILES: perfilamiento.perfiles
+      KAFKA_PERFILES_PARTICIONES: "12"
     ports:
       - "18002:8000"
     depends_on:

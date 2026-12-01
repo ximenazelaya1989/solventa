@@ -18,12 +18,14 @@ from datetime import datetime
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import JSON, Float, Uuid, create_engine, select
+from sqlalchemy import JSON, Float, Integer, Uuid, create_engine, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from . import eventos
+from . import perfiles_eventos
 from .consentimiento import CONSENT_MODE, verificar_acceso
+from .open_finance import OpenFinanceError, senales_para_calculo
 from .open_finance import router as open_finance_router
 from .open_finance import senales_open_finance
 
@@ -53,6 +55,8 @@ class PerfilRiesgo(Base):
     cliente_id: Mapped[uuid.UUID] = mapped_column(Uuid, unique=True)
     score: Mapped[float] = mapped_column(Float)
     senales_open_finance: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Sprint 3: version del perfil, sube en cada cambio; viaja en PerfilActualizado.
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
 
 class PerfilIn(BaseModel):
@@ -95,6 +99,16 @@ def iniciar() -> None:
             if intento == 19:
                 raise
             time.sleep(2)
+    if engine.dialect.name == "postgresql":  # BD creadas antes del Sprint 3 no tienen la columna
+        from sqlalchemy import text
+
+        with engine.begin() as con:
+            con.execute(text(
+                "ALTER TABLE perfiles_riesgo ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1"
+            ))
+    if perfiles_eventos.PERFILES_EVENTOS_ENABLED:  # Sprint 3: outbox de PerfilActualizado
+        perfiles_eventos.crear_tablas(engine)
+        perfiles_eventos.iniciar_relay(SessionLocal)
     if CONSENT_MODE == "eventos":
         # El worker tambien crea estas tablas al arrancar: si chocan, se reintenta.
         for intento in range(10):
@@ -137,7 +151,51 @@ def crear_perfil(datos: PerfilIn, db: Session = Depends(get_db)):
         cliente_id=datos.cliente_id, score=datos.score, senales_open_finance=datos.senales_open_finance
     )
     db.add(perfil)
+    perfiles_eventos.registrar_evento(db, perfil, "CALCULO")  # mismo commit que el perfil
     db.commit()
+    return a_salida(perfil)
+
+
+# ---------- Sprint 3 (EXP-014): recalculo con Open Finance + PerfilActualizado ----------
+
+
+def calcular_score(senales: dict, ajuste: float = 0.0) -> float:
+    """Score 0-100 a partir de las señales (mas alto = menos riesgo)."""
+    s = 75.0
+    s -= float(senales.get("endeudamiento") or 0.5) * 50
+    s -= int(senales.get("mora30d") or 0) * 8
+    s += min(int(senales.get("antiguedadMeses") or 0), 120) / 12
+    return round(max(0.0, min(100.0, s + ajuste)), 2)
+
+
+class RecalculoIn(BaseModel):
+    # El experimento "modifica los datos" del cliente con un ajuste sobre el score.
+    ajuste: float = Field(default=0.0, ge=-50, le=50)
+
+
+@app.post("/perfiles/{cliente_id}/recalcular", response_model=PerfilOut)
+def recalcular_perfil(cliente_id: uuid.UUID, datos: RecalculoIn | None = None, db: Session = Depends(get_db)):
+    """Consulta Open Finance, recalcula y guarda el perfil + su evento en UNA transaccion.
+
+    Si Open Finance falla (o el circuito esta abierto) responde 503 y NO cambia nada:
+    no queda un perfil sin evento ni un evento sin perfil.
+    """
+    try:
+        senales = senales_para_calculo(cliente_id)
+    except OpenFinanceError as e:
+        raise HTTPException(status_code=503, detail=f"Open Finance no disponible: {e}") from e
+    ajuste = datos.ajuste if datos else 0.0
+    with db.begin():
+        perfil = db.scalar(
+            select(PerfilRiesgo).where(PerfilRiesgo.cliente_id == cliente_id).with_for_update()
+        )
+        if perfil is None:
+            perfil = PerfilRiesgo(cliente_id=cliente_id, score=0, version=0)
+            db.add(perfil)
+        perfil.score = calcular_score(senales, ajuste)
+        perfil.senales_open_finance = senales
+        perfil.version = (perfil.version or 0) + 1
+        perfiles_eventos.registrar_evento(db, perfil, "CALCULO")
     return a_salida(perfil)
 
 
@@ -224,3 +282,99 @@ def exportar_aplicados(desde: datetime | None = None):
                        f"{r.aplicado_en.isoformat()},{r.particion},{r.offset},{int(r.obsoleto)}\n")
 
     return StreamingResponse(filas(), media_type="text/csv")
+
+
+# ---------- Sprint 3 (EXP-014 / EXP-015 / EXP-016): admin de PerfilActualizado ----------
+
+
+class SemillaEventosIn(BaseModel):
+    corrida: str = Field(min_length=1, max_length=40)
+    desde: int = Field(default=0, ge=0)
+    cantidad: int = Field(ge=1, le=1_000_000)
+
+
+@app.post("/admin/perfiles/semilla-eventos", status_code=201, dependencies=[Depends(_solo_experimento)])
+def sembrar_perfiles_con_eventos(datos: SemillaEventosIn, db: Session = Depends(get_db)):
+    """Precarga: crea perfiles (ids deterministas) y su PerfilActualizado en el outbox, por lotes.
+
+    Perfil y evento se insertan en la MISMA transaccion por lote (outbox).
+    Cliente i = uuid5(NAMESPACE_EXPERIMENTO, "<corrida>:cliente:<i>").
+    """
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    O = perfiles_eventos.OutboxEvento
+    creados = 0
+    for inicio in range(datos.desde, datos.desde + datos.cantidad, 2000):
+        fin = min(inicio + 2000, datos.desde + datos.cantidad)
+        filas = [
+            {"id": uuid.uuid4(), "cliente_id": uuid.uuid5(NAMESPACE_EXPERIMENTO, f"{datos.corrida}:cliente:{i}"),
+             "score": float(40 + (i % 50)), "version": 1,
+             "senales_open_finance": {"origen": "semilla", "corrida": datos.corrida}}
+            for i in range(inicio, fin)
+        ]
+        nuevos = db.execute(
+            pg_insert(PerfilRiesgo).values(filas).on_conflict_do_nothing(index_elements=["cliente_id"])
+            .returning(PerfilRiesgo.id, PerfilRiesgo.cliente_id, PerfilRiesgo.score, PerfilRiesgo.version)
+        ).all()
+        if nuevos and perfiles_eventos.PERFILES_EVENTOS_ENABLED:
+            db.execute(pg_insert(O), [perfiles_eventos.fila_outbox(p, "SEMILLA") for p in nuevos])
+        db.commit()
+        creados += len(nuevos)
+    return {"corrida": datos.corrida, "creados": creados}
+
+
+@app.get("/admin/perfiles/outbox", dependencies=[Depends(_solo_experimento)])
+def estado_outbox_perfiles(db: Session = Depends(get_db)):
+    from sqlalchemy import func
+
+    O = perfiles_eventos.OutboxEvento
+    r = perfiles_eventos.relay
+    return {
+        "habilitado": perfiles_eventos.PERFILES_EVENTOS_ENABLED,
+        "topico": perfiles_eventos.TOPICO_PERFILES,
+        "total": db.scalar(select(func.count()).select_from(O)),
+        "pendientes": db.scalar(select(func.count()).select_from(O).where(O.publicado_en.is_(None))),
+        "publicadosRelay": r.publicados if r else 0,
+        "erroresRelay": r.errores if r else 0,
+        "ultimoErrorRelay": r.ultimo_error if r else None,
+    }
+
+
+@app.get("/admin/perfiles/outbox.csv", dependencies=[Depends(_solo_experimento)])
+def exportar_outbox(desde: datetime | None = None):
+    """Eventos del outbox (para comparar contra lo aplicado en la vista de Cotizacion)."""
+    from fastapi.responses import StreamingResponse
+
+    O = perfiles_eventos.OutboxEvento
+
+    def filas():
+        yield "evento_id,cliente_id,version,motivo,ocurrido_en,publicado_en\n"
+        with SessionLocal() as db:
+            q = select(O).order_by(O.creado_en).execution_options(yield_per=5000)
+            if desde is not None:
+                q = q.where(O.creado_en >= desde)
+            for o in db.scalars(q):
+                p = o.payload
+                pub = o.publicado_en.isoformat() if o.publicado_en else ""
+                yield f"{o.id},{p['clienteId']},{p['version']},{p['motivo']},{p['ocurridoEn']},{pub}\n"
+
+    return StreamingResponse(filas(), media_type="text/csv")
+
+
+class ReinyectarIn(BaseModel):
+    cantidad: int = Field(default=500, ge=1, le=100_000)
+
+
+@app.post("/admin/perfiles/reinyectar", dependencies=[Depends(_solo_experimento)])
+def reinyectar_duplicados(datos: ReinyectarIn, db: Session = Depends(get_db)):
+    """Duplicados: marca N eventos YA publicados como pendientes; el relay los vuelve a
+    publicar con el MISMO eventoId. El consumidor debe descartarlos todos."""
+    from sqlalchemy import update
+
+    O = perfiles_eventos.OutboxEvento
+    ids = db.scalars(
+        select(O.id).where(O.publicado_en.is_not(None)).order_by(O.creado_en).limit(datos.cantidad)
+    ).all()
+    db.execute(update(O).where(O.id.in_(ids)).values(publicado_en=None))
+    db.commit()
+    return {"reinyectados": len(ids), "eventoIds": [str(i) for i in ids]}

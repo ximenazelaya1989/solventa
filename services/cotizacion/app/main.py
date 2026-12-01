@@ -1,8 +1,14 @@
 """Microservicio de Cotizacion (FastAPI).
 
 Base compartida: calcula la prima = prima del producto ajustada por el score de
-riesgo que devuelve Perfilamiento (REST). BD propia (cotizacion_db). Aqui NO hay
-tacticas de resiliencia ni de seguridad: cada experimento agrega las suyas.
+riesgo. BD propia (cotizacion_db).
+
+Sprint 3 (EXP-014/015/016): COTIZACION_MODO decide de donde sale el perfil:
+  rest  (por defecto) llamada sincrona a Perfilamiento; es la corrida de CONTROL.
+  vista lee solo la vista local en Redis que alimenta el consumidor de
+        PerfilActualizado (vista_perfiles.py). Sin llamadas a Perfilamiento ni
+        a Open Finance. Cliente que aun no esta en la vista -> perfil
+        conservador por defecto (respuesta 201 marcada como degradada).
 """
 import os
 import time
@@ -14,6 +20,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Float, Uuid, create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+from . import vista_perfiles
 
 SERVICE_NAME = os.getenv("SERVICE_NAME", "cotizacion")
 DATABASE_URL = os.getenv(
@@ -65,6 +73,7 @@ class CotizacionOut(BaseModel):
     productoId: uuid.UUID
     perfilRiesgoId: uuid.UUID | None
     score: float
+    origenPerfil: str = "perfilamiento-rest"  # perfilamiento-rest | vista-local | perfil-por-defecto
 
 
 def get_db():
@@ -89,6 +98,7 @@ def iniciar() -> None:
         if db.get(Producto, PRODUCTO_DEMO) is None:
             db.add(Producto(id=PRODUCTO_DEMO, prima=150.0))
             db.commit()
+    vista_perfiles.iniciar_consumidor()  # solo con COTIZACION_MODO=vista
 
 
 @app.get("/health")
@@ -103,18 +113,10 @@ def cotizar(datos: CotizacionIn, db: Session = Depends(get_db)):
     if producto is None:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
 
-    # Llamada sincrona a Perfilamiento. Sin proteccion adicional (base compartida).
-    try:
-        r = http.get(f"{PERFILAMIENTO_URL}/perfiles/{datos.cliente_id}")
-    except httpx.HTTPError:
-        raise HTTPException(status_code=502, detail="Perfilamiento no disponible")
-    if r.status_code == 404:
-        raise HTTPException(status_code=404, detail="Cliente sin perfil de riesgo")
-    if r.status_code != 200:
-        raise HTTPException(status_code=502, detail="Error en Perfilamiento")
-    perfil = r.json()
-
-    score = float(perfil["score"])
+    if vista_perfiles.COTIZACION_MODO == "vista":
+        score, perfil_id, origen = _perfil_desde_vista(datos.cliente_id)
+    else:
+        score, perfil_id, origen = _perfil_desde_rest(datos.cliente_id)
     prima = round(producto.prima * (1 + (100 - score) / 200), 2)  # score 70 -> +15 %
 
     cot = Cotizacion(
@@ -122,7 +124,7 @@ def cotizar(datos: CotizacionIn, db: Session = Depends(get_db)):
         cliente_id=datos.cliente_id,
         producto_id=datos.producto_id,
         socio_distribucion_id=datos.socio_distribucion_id,
-        perfil_riesgo_id=uuid.UUID(perfil["id"]),
+        perfil_riesgo_id=perfil_id,
     )
     db.add(cot)
     db.commit()
@@ -133,4 +135,69 @@ def cotizar(datos: CotizacionIn, db: Session = Depends(get_db)):
         productoId=cot.producto_id,
         perfilRiesgoId=cot.perfil_riesgo_id,
         score=score,
+        origenPerfil=origen,
     )
+
+
+def _perfil_desde_rest(cliente_id: uuid.UUID):
+    """Modo de control: llamada sincrona a Perfilamiento (sin proteccion adicional)."""
+    try:
+        r = http.get(f"{PERFILAMIENTO_URL}/perfiles/{cliente_id}")
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Perfilamiento no disponible")
+    if r.status_code == 404:
+        raise HTTPException(status_code=404, detail="Cliente sin perfil de riesgo")
+    if r.status_code != 200:
+        raise HTTPException(status_code=502, detail="Error en Perfilamiento")
+    perfil = r.json()
+    return float(perfil["score"]), uuid.UUID(perfil["id"]), "perfilamiento-rest"
+
+
+def _perfil_desde_vista(cliente_id: uuid.UUID):
+    """EXP-014: solo la vista local. Nunca llama a Perfilamiento ni a Open Finance."""
+    perfil = vista_perfiles.leer_perfil(cliente_id)
+    if perfil is None:  # degradacion controlada: se cotiza con perfil conservador
+        vista_perfiles.contar_por_defecto()
+        return vista_perfiles.SCORE_POR_DEFECTO, None, "perfil-por-defecto"
+    perfil_id = uuid.UUID(perfil["perfilId"]) if perfil.get("perfilId") else None
+    return perfil["score"], perfil_id, "vista-local"
+
+
+# ---------- Sprint 3: endpoints del experimento ----------
+
+EXPERIMENTO_ADMIN_ENABLED = os.getenv("EXPERIMENTO_ADMIN_ENABLED", "false").lower() == "true"
+
+
+def _solo_experimento() -> None:
+    if not EXPERIMENTO_ADMIN_ENABLED:
+        raise HTTPException(404, "No disponible")
+
+
+@app.get("/admin/vista/estado", dependencies=[Depends(_solo_experimento)])
+def estado_vista():
+    return vista_perfiles.estado()
+
+
+@app.get("/admin/vista/aplicados.csv", dependencies=[Depends(_solo_experimento)])
+def exportar_aplicados():
+    """Cada evento procesado: eventoId, clienteId, version, ocurridoEn, aplicadoEn, resultado."""
+    from fastapi.responses import StreamingResponse
+
+    r = vista_perfiles.redis_cliente()
+
+    def filas():
+        yield "evento_id,cliente_id,version,ocurrido_en,aplicado_en,resultado\n"
+        total = r.llen("vista:aplicados")
+        for i in range(0, total, 5000):
+            for f in r.lrange("vista:aplicados", i, i + 4999):
+                yield f + "\n"
+
+    return StreamingResponse(filas(), media_type="text/csv")
+
+
+@app.post("/admin/vista/reset-metricas", dependencies=[Depends(_solo_experimento)])
+def reset_metricas_vista():
+    """Borra contadores y el registro de aplicados (NO borra la vista ni las marcas)."""
+    r = vista_perfiles.redis_cliente()
+    r.delete("vista:stats", "vista:aplicados")
+    return {"ok": True}

@@ -318,6 +318,46 @@ def senales_open_finance(cliente_id: uuid.UUID, guardadas: dict | None) -> dict 
     return senales
 
 
+def senales_para_calculo(cliente_id: uuid.UUID) -> dict:
+    """Sprint 3 (EXP-014): señales para RECALCULAR un perfil.
+
+    A diferencia de la consulta en linea, aqui NO se degrada: si Open Finance no
+    responde (o el circuito esta abierto) se lanza OpenFinanceError y el perfil no
+    cambia (ni se publica evento). Usa el mismo breaker y bulkhead, asi la caida
+    se detecta por la apertura del circuito (ver /admin/open-finance/estado).
+    """
+    metricas.sumar("total")
+    if not CIRCUIT_BREAKER_ENABLED:
+        try:
+            senales = _consultar(cliente_id)
+        except OpenFinanceError:
+            metricas.sumar("openFinanceFallo")
+            raise
+        metricas.sumar("openFinanceOk")
+        return senales
+    permiso = breaker.permitir()
+    if permiso is None:
+        metricas.sumar("rechazadasCircuitoAbierto")
+        raise OpenFinanceError("circuito abierto")
+    if not _bulkhead.acquire(blocking=False):
+        metricas.sumar("rechazadasBulkheadLleno")
+        if permiso == SEMIABIERTO:
+            with breaker._lock:
+                breaker._pruebas_lanzadas = max(0, breaker._pruebas_lanzadas - 1)
+        raise OpenFinanceError("bulkhead lleno")
+    try:
+        senales = _consultar(cliente_id)
+    except OpenFinanceError:
+        breaker.registrar(False, permiso)
+        metricas.sumar("openFinanceFallo")
+        raise
+    finally:
+        _bulkhead.release()
+    breaker.registrar(True, permiso)
+    metricas.sumar("openFinanceOk")
+    return senales
+
+
 # ---------- endpoints propios ----------
 
 router = APIRouter()
