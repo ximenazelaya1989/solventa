@@ -155,6 +155,8 @@ class Consumidor:
             "auto.offset.reset": "earliest",
             "session.timeout.ms": 10000,
             "heartbeat.interval.ms": 3000,
+            # si Cotizacion arranca antes de que Perfilamiento cree el topico, lo ve en <= 5 s
+            "topic.metadata.refresh.interval.ms": 5000,
         })
         c.subscribe([TOPICO_PERFILES], on_assign=asignadas, on_revoke=revocadas)
         return c

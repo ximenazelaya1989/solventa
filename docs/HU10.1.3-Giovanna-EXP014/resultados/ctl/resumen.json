@@ -1,0 +1,86 @@
+{
+  "corrida": "ctl",
+  "fases": {
+    "normal": {
+      "solicitudes": 5999,
+      "exitosas201": 5999,
+      "fallos": 0,
+      "disponibilidadPct": 100.0,
+      "p50ms": 75.6,
+      "p95ms": 98.8,
+      "p99ms": 310.7,
+      "maxms": 711.0,
+      "codigos": {
+        "201": 5999
+      },
+      "descartadasK6": 0
+    },
+    "falla": {
+      "solicitudes": 23988,
+      "exitosas201": 23983,
+      "fallos": 5,
+      "disponibilidadPct": 99.9792,
+      "p50ms": 20.6,
+      "p95ms": 79.5,
+      "p99ms": 791.6,
+      "maxms": 2899.8,
+      "codigos": {
+        "201": 23983
+      },
+      "descartadasK6": 5
+    },
+    "recuperacion": {
+      "solicitudes": 0,
+      "exitosas201": 0,
+      "fallos": 0,
+      "disponibilidadPct": null,
+      "p50ms": null,
+      "p95ms": null,
+      "p99ms": null,
+      "maxms": null,
+      "codigos": {},
+      "descartadasK6": 0
+    }
+  },
+  "integridad": {
+    "eventosEnOutbox": 10016,
+    "sinPublicar": 0,
+    "perdidos": 10016,
+    "aplicadosDosVeces": 0,
+    "obsoletosDescartados": 0,
+    "reinyectados": 500,
+    "reinyectadosDescartados": 0,
+    "duplicadosPorReentregaKafka": 0,
+    "ejemplosPerdidos": [
+      "3b4715e9-c8d6-407c-af17-52adbfda2619",
+      "9cb33636-d39f-45f3-9129-001451571acb",
+      "e4f01427-3661-4ccb-b7f6-a02545ac1cf2",
+      "b8e91532-59a4-418c-a3e0-6f2ff3b82a25",
+      "fd37edbe-45b5-4101-8b9e-df6bcf8b2cb3"
+    ]
+  },
+  "frescura": {
+    "eventos": 0,
+    "p50s": null,
+    "p95s": null,
+    "maxs": null
+  },
+  "deteccionFuente": "monitor (cota superior, muestreo ~10 s)",
+  "deteccionS": 0.64,
+  "lag": {
+    "pico": 0,
+    "segundosHastaCero": null
+  },
+  "cotizacionesPorDefecto": 0,
+  "criterios": {
+    "Disponibilidad en la falla >= 99.95 %": true,
+    "p95 <= 250 ms en todas las fases": true,
+    "p99 <= 500 ms en todas las fases": false,
+    "0 eventos perdidos": false,
+    "0 eventos aplicados dos veces": true,
+    "Todos los duplicados reinyectados descartados": false,
+    "Frescura tras recuperacion <= 60 s": false,
+    "Deteccion <= 60 s": true
+  },
+  "hipotesis": "REFUTADA (ver criterios en falso)"
+}

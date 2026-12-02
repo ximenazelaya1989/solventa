@@ -1,0 +1,82 @@
+{
+  "corrida": "c1",
+  "fases": {
+    "normal": {
+      "solicitudes": 30000,
+      "exitosas201": 30000,
+      "fallos": 0,
+      "disponibilidadPct": 100.0,
+      "p50ms": 8.6,
+      "p95ms": 12.7,
+      "p99ms": 32.9,
+      "maxms": 197.7,
+      "codigos": {
+        "201": 30000
+      },
+      "descartadasK6": 0
+    },
+    "falla": {
+      "solicitudes": 90099,
+      "exitosas201": 90099,
+      "fallos": 0,
+      "disponibilidadPct": 100.0,
+      "p50ms": 9.0,
+      "p95ms": 16.1,
+      "p99ms": 54.5,
+      "maxms": 581.0,
+      "codigos": {
+        "201": 90099
+      },
+      "descartadasK6": 0
+    },
+    "recuperacion": {
+      "solicitudes": 29893,
+      "exitosas201": 29893,
+      "fallos": 0,
+      "disponibilidadPct": 100.0,
+      "p50ms": 10.2,
+      "p95ms": 23.6,
+      "p99ms": 103.8,
+      "maxms": 554.8,
+      "codigos": {
+        "201": 29893
+      },
+      "descartadasK6": 0
+    }
+  },
+  "integridad": {
+    "eventosEnOutbox": 11012,
+    "sinPublicar": 0,
+    "perdidos": 0,
+    "aplicadosDosVeces": 0,
+    "obsoletosDescartados": 0,
+    "reinyectados": 500,
+    "reinyectadosDescartados": 500,
+    "duplicadosPorReentregaKafka": 0,
+    "ejemplosPerdidos": []
+  },
+  "frescura": {
+    "eventos": 1000,
+    "p50s": 0.651,
+    "p95s": 1.363,
+    "maxs": 1.765
+  },
+  "deteccionFuente": "monitor (cota superior, muestreo ~10 s)",
+  "deteccionS": 1.66,
+  "lag": {
+    "pico": 51,
+    "segundosHastaCero": 9.0
+  },
+  "cotizacionesPorDefecto": 1,
+  "criterios": {
+    "Disponibilidad en la falla >= 99.95 %": true,
+    "p95 <= 250 ms en todas las fases": true,
+    "p99 <= 500 ms en todas las fases": true,
+    "0 eventos perdidos": true,
+    "0 eventos aplicados dos veces": true,
+    "Todos los duplicados reinyectados descartados": true,
+    "Frescura tras recuperacion <= 60 s": true,
+    "Deteccion <= 60 s": true
+  },
+  "hipotesis": "CONFIRMADA"
+}

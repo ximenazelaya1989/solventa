@@ -1,0 +1,1 @@
+{"modo":"vista","instancia":"ip-172-31-20-119.ec2.internal","consumidor":"consumiendo","particionesAsignadas":[0,1,2,3,4,5],"ultimoError":null,"stats":{"aplicados":11015,"duplicados":500},"lagPorInstancia":{"ip-172-31-84-27.ec2.internal":0,"ip-172-31-20-119.ec2.internal":0},"lagTotal":0,"perfilesEnVista":52000,"registrosAplicados":11515}
