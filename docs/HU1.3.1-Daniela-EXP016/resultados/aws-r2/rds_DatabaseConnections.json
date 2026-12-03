@@ -1,0 +1,137 @@
+{
+    "Label": "DatabaseConnections",
+    "Datapoints": [
+        {
+            "Timestamp": 1796274300.0,
+            "Average": 122.0,
+            "Maximum": 122.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274840.0,
+            "Average": 214.0,
+            "Maximum": 214.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274360.0,
+            "Average": 122.0,
+            "Maximum": 122.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274900.0,
+            "Average": 213.0,
+            "Maximum": 213.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274420.0,
+            "Average": 144.0,
+            "Maximum": 144.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274960.0,
+            "Average": 208.0,
+            "Maximum": 208.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275020.0,
+            "Average": 189.0,
+            "Maximum": 189.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274480.0,
+            "Average": 219.0,
+            "Maximum": 219.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274540.0,
+            "Average": 242.0,
+            "Maximum": 242.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275080.0,
+            "Average": 203.0,
+            "Maximum": 203.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274060.0,
+            "Average": 132.0,
+            "Maximum": 132.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274600.0,
+            "Average": 236.0,
+            "Maximum": 236.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275140.0,
+            "Average": 164.0,
+            "Maximum": 164.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274660.0,
+            "Average": 236.0,
+            "Maximum": 236.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275200.0,
+            "Average": 244.0,
+            "Maximum": 244.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274120.0,
+            "Average": 132.0,
+            "Maximum": 132.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274720.0,
+            "Average": 202.0,
+            "Maximum": 202.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275260.0,
+            "Average": 253.0,
+            "Maximum": 253.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274180.0,
+            "Average": 122.0,
+            "Maximum": 122.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274240.0,
+            "Average": 122.0,
+            "Maximum": 122.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796275320.0,
+            "Average": 173.0,
+            "Maximum": 173.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796274780.0,
+            "Average": 221.0,
+            "Maximum": 221.0,
+            "Unit": "Count"
+        }
+    ]
+}

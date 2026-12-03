@@ -1,0 +1,197 @@
+{
+    "Label": "TargetResponseTime",
+    "Datapoints": [
+        {
+            "Timestamp": 1796276700.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.151908734635586,
+                "p95": 0.21441426294323873
+            }
+        },
+        {
+            "Timestamp": 1796275680.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.04889130580030331,
+                "p95": 0.013719212021148536
+            }
+        },
+        {
+            "Timestamp": 1796276760.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.7611341355613548,
+                "p95": 0.11080501885933487
+            }
+        },
+        {
+            "Timestamp": 1796275740.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.02940834937055149,
+                "p95": 0.01401288449910755
+            }
+        },
+        {
+            "Timestamp": 1796276820.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.6126945629112737,
+                "p95": 0.2559925553960948
+            }
+        },
+        {
+            "Timestamp": 1796275800.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.017660481356672208,
+                "p95": 0.013646203330085685
+            }
+        },
+        {
+            "Timestamp": 1796275860.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.4000782380738515,
+                "p95": 0.040001754311792696
+            }
+        },
+        {
+            "Timestamp": 1796275920.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 6.662531169024464,
+                "p95": 4.5608782774196435
+            }
+        },
+        {
+            "Timestamp": 1796275980.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 8.085973910773816,
+                "p95": 0.6341086262925394
+            }
+        },
+        {
+            "Timestamp": 1796276040.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.103387100281013,
+                "p95": 0.9541205340583697
+            }
+        },
+        {
+            "Timestamp": 1796276100.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.2066135713135058,
+                "p95": 1.387854251791032
+            }
+        },
+        {
+            "Timestamp": 1796276160.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.167067413783277,
+                "p95": 0.2524002609391333
+            }
+        },
+        {
+            "Timestamp": 1796276220.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.206581006859551,
+                "p95": 0.07019023221355936
+            }
+        },
+        {
+            "Timestamp": 1796276280.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.0742124155527402,
+                "p95": 0.04214818256494398
+            }
+        },
+        {
+            "Timestamp": 1796276340.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.6755900834684956,
+                "p95": 0.07086522158085798
+            }
+        },
+        {
+            "Timestamp": 1796276400.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.527964554950643,
+                "p95": 0.5910626644988332
+            }
+        },
+        {
+            "Timestamp": 1796275380.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.5462754750492629,
+                "p95": 0.14176366548413008
+            }
+        },
+        {
+            "Timestamp": 1796276460.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.1734215802989676,
+                "p95": 0.1674398406923394
+            }
+        },
+        {
+            "Timestamp": 1796276520.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.3360746073573004,
+                "p95": 0.20511118450010152
+            }
+        },
+        {
+            "Timestamp": 1796276580.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.145393254497327,
+                "p95": 0.0482918902573989
+            }
+        },
+        {
+            "Timestamp": 1796275500.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.014693724784670691,
+                "p95": 0.013403275854525163
+            }
+        },
+        {
+            "Timestamp": 1796275560.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.02673486306413772,
+                "p95": 0.014162069769161595
+            }
+        },
+        {
+            "Timestamp": 1796276640.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 1.2870497161595456,
+                "p95": 0.07902214022459549
+            }
+        },
+        {
+            "Timestamp": 1796275620.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.022094928152179928,
+                "p95": 0.01382861094437908
+            }
+        }
+    ]
+}

@@ -1,0 +1,137 @@
+{
+    "Label": "WriteIOPS",
+    "Datapoints": [
+        {
+            "Timestamp": 1796274300.0,
+            "Average": 11.735330836454432,
+            "Maximum": 11.735330836454432,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274840.0,
+            "Average": 736.1789363156053,
+            "Maximum": 736.1789363156053,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274240.0,
+            "Average": 9.53492248708118,
+            "Maximum": 9.53492248708118,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274780.0,
+            "Average": 740.0819426401519,
+            "Maximum": 740.0819426401519,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275320.0,
+            "Average": 710.9328084339761,
+            "Maximum": 710.9328084339761,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274180.0,
+            "Average": 26.65133256662833,
+            "Maximum": 26.65133256662833,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274720.0,
+            "Average": 591.1054044589705,
+            "Maximum": 591.1054044589705,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275260.0,
+            "Average": 680.373053543176,
+            "Maximum": 680.373053543176,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275140.0,
+            "Average": 744.0104036412745,
+            "Maximum": 744.0104036412745,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274120.0,
+            "Average": 9.485388500841848,
+            "Maximum": 9.485388500841848,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274660.0,
+            "Average": 533.128865034254,
+            "Maximum": 533.128865034254,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275200.0,
+            "Average": 733.2332332332332,
+            "Maximum": 733.2332332332332,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274540.0,
+            "Average": 639.1893241039635,
+            "Maximum": 639.1893241039635,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275080.0,
+            "Average": 691.4992838346491,
+            "Maximum": 691.4992838346491,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274060.0,
+            "Average": 0.1833791781278653,
+            "Maximum": 0.1833791781278653,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274600.0,
+            "Average": 609.1221514130326,
+            "Maximum": 609.1221514130326,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274480.0,
+            "Average": 654.8037956739989,
+            "Maximum": 654.8037956739989,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796275020.0,
+            "Average": 729.7491278730116,
+            "Maximum": 729.7491278730116,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274420.0,
+            "Average": 532.9166112514962,
+            "Maximum": 532.9166112514962,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274960.0,
+            "Average": 727.0047464401699,
+            "Maximum": 727.0047464401699,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274360.0,
+            "Average": 9.123204963557216,
+            "Maximum": 9.123204963557216,
+            "Unit": "Count/Second"
+        },
+        {
+            "Timestamp": 1796274900.0,
+            "Average": 670.5668616764171,
+            "Maximum": 670.5668616764171,
+            "Unit": "Count/Second"
+        }
+    ]
+}

@@ -1,0 +1,302 @@
+[
+    {
+        "id": "2a5f8e00-ca77-4f52-9261-5966928db055",
+        "createdAt": 1796277872.093,
+        "message": "(service cotizacion) has reached a steady state."
+    },
+    {
+        "id": "0d74a7c9-603a-43d0-b154-2604f9e55c27",
+        "createdAt": 1796277862.402,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "4cb97a6c-23ed-4238-9a58-61b05aefbfc6",
+        "createdAt": 1796277862.334,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "1956fa1c-1373-4561-bbb5-553cfb923a80",
+        "createdAt": 1796277862.304,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "27d0337c-eb1b-48d2-9dd4-76bd8698e494",
+        "createdAt": 1796277852.562,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 7f7573e590ad47e6b0c838ddd939d32b)."
+    },
+    {
+        "id": "a8daf093-82f7-4bff-87e4-76c79d19e319",
+        "createdAt": 1796277852.531,
+        "message": "(service cotizacion) (task 7f7573e590ad47e6b0c838ddd939d32b) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "86fa537a-c143-4adb-a44e-e3e30a6cc4d6",
+        "createdAt": 1796277843.39,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "23c4dd20-60d0-46be-86e7-e200b0a99cb3",
+        "createdAt": 1796277806.198,
+        "message": "(service cotizacion) has started 1 tasks: (task cd81164a97894508a26feabe6d358be8). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "5a54d4f1-f094-4ee0-909a-afe3b640e07d",
+        "createdAt": 1796277795.224,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "c70f9d14-fac1-4414-b4d9-26842b775686",
+        "createdAt": 1796277795.161,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "b3c3f0c7-2d63-4981-ac2d-a8554bb20738",
+        "createdAt": 1796277795.153,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "0c7778d5-7eff-48c4-895a-2292e9175820",
+        "createdAt": 1796277785.961,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task df3d0359fdb14496954d4595a704f01f)."
+    },
+    {
+        "id": "3fd1410f-6577-4d2a-bd0e-4e98c97962ac",
+        "createdAt": 1796277785.926,
+        "message": "(service cotizacion) (task df3d0359fdb14496954d4595a704f01f) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "cc1288b0-4959-4ff1-86a4-3bd9726975fe",
+        "createdAt": 1796277776.277,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "4a9a3ae0-5fef-4959-bf19-3e9dcd664879",
+        "createdAt": 1796277748.503,
+        "message": "(service cotizacion) has started 1 tasks: (task 02d79ab87ca6467ba3b2736433589963). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "1fedb104-2aa7-4230-b01d-6c89b7d8c9f8",
+        "createdAt": 1796277708.947,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "1efdc3ef-1531-4060-b685-660622dff5ed",
+        "createdAt": 1796277708.89,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "03d78d31-e7fa-4c94-a580-8250da19dda0",
+        "createdAt": 1796277708.884,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "e5601fb6-cb70-4a88-95dd-f749a79b9036",
+        "createdAt": 1796277699.339,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 4f678761f65644fd8e4c046149287aca)."
+    },
+    {
+        "id": "fb7535a1-0b68-4466-81b4-740533db8335",
+        "createdAt": 1796277699.306,
+        "message": "(service cotizacion) (task 4f678761f65644fd8e4c046149287aca) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "c1207c74-943d-47aa-86aa-58083aec33f8",
+        "createdAt": 1796277680.54,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "7a4e52f6-fbb9-472e-976f-de26ae4acd24",
+        "createdAt": 1796277651.596,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "ad2e7d9b-a908-4c01-bfbe-e16dd5340f07",
+        "createdAt": 1796277651.537,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "0614f2f3-746a-4874-a22f-668e346ecf4c",
+        "createdAt": 1796277651.53,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "6fee692f-b168-4c5c-8f2d-b1745359cd11",
+        "createdAt": 1796277642.829,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 44b434c84b174ee1a9af4d4fc1fb09f2)."
+    },
+    {
+        "id": "7ed0c32f-ea49-4463-8eb8-65333fb0891d",
+        "createdAt": 1796277642.796,
+        "message": "(service cotizacion) (task 44b434c84b174ee1a9af4d4fc1fb09f2) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "55224a35-00b8-491b-a865-cbde3e42373f",
+        "createdAt": 1796277642.772,
+        "message": "(service cotizacion) has started 1 tasks: (task 7f7573e590ad47e6b0c838ddd939d32b). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "1934664a-17fe-4443-adc9-7aebcc5268a1",
+        "createdAt": 1796277622.896,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "edebfbb4-44f3-4dc3-9801-d588396bd1c7",
+        "createdAt": 1796277585.169,
+        "message": "(service cotizacion) has started 1 tasks: (task df3d0359fdb14496954d4595a704f01f). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "1b7857c5-5d74-43cd-9ca6-01f0cffa3a29",
+        "createdAt": 1796277512.925,
+        "message": "(service cotizacion) has reached a steady state."
+    },
+    {
+        "id": "008fae05-0fc5-4a14-bbca-9bb96597f5bd",
+        "createdAt": 1796277503.897,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "78ca58ce-2481-4631-9623-bb4c6db96246",
+        "createdAt": 1796277503.838,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "a7187b73-5c2e-4083-8da7-8d6055f74c6d",
+        "createdAt": 1796277503.831,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "130b0f94-878b-4198-8f8d-0b3ffa12ef2d",
+        "createdAt": 1796277495.132,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 344883f8737442268a87d4b1bac25980)."
+    },
+    {
+        "id": "ad7aaf48-10f5-47fb-b7bd-e57adf138401",
+        "createdAt": 1796277495.1,
+        "message": "(service cotizacion) (task 344883f8737442268a87d4b1bac25980) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "bb38b56e-19b6-41b8-9bdc-33cf3badc2bc",
+        "createdAt": 1796277485.959,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "76dfc341-69bf-4c9c-809a-04b4bb076eba",
+        "createdAt": 1796277485.903,
+        "message": "(service cotizacion, taskSet ecs-svc/5186270095152581889) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "c64ab6d4-4633-4c4d-8ad5-7822ae1c7f13",
+        "createdAt": 1796277485.896,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "e32c5ffd-cebd-4566-bcad-e35abecf987e",
+        "createdAt": 1796277476.607,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 5e7caf8013374f4eaf348bf07f89d96e)."
+    },
+    {
+        "id": "a89611c6-906f-4dea-a2b7-7bd3cb0b6520",
+        "createdAt": 1796277476.576,
+        "message": "(service cotizacion) (task 5e7caf8013374f4eaf348bf07f89d96e) (port 8000) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e) due to (reason Request timed out)."
+    },
+    {
+        "id": "01664fe0-d0fb-4bb2-b861-acd5515df24e",
+        "createdAt": 1796277467.93,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "9bfb7444-70bf-4a4c-bc66-f0cf34fcdb83",
+        "createdAt": 1796277448.868,
+        "message": "(service cotizacion) has started 1 tasks: (task 4f678761f65644fd8e4c046149287aca). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "c5763cb5-a53d-4881-9476-b023968dca1b",
+        "createdAt": 1796277439.11,
+        "message": "(service cotizacion) has started 1 tasks: (task 44b434c84b174ee1a9af4d4fc1fb09f2). Amazon ECS replaced 1 tasks due to an unhealthy status."
+    },
+    {
+        "id": "db03039b-3427-45a7-8ead-7bff3a2f1be6",
+        "createdAt": 1796277214.06,
+        "message": "(service cotizacion) has reached a steady state."
+    },
+    {
+        "id": "506ad8d1-e5c9-42a2-a4f7-23c82b240ca1",
+        "createdAt": 1796277214.059,
+        "message": "(service cotizacion) (deployment ecs-svc/5186270095152581889) deployment completed."
+    },
+    {
+        "id": "7dc351e1-3401-481d-814f-7333945c33ef",
+        "createdAt": 1796277162.068,
+        "message": "(service cotizacion, taskSet ecs-svc/4408862574401255227) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "239cc14b-20e0-40f9-9077-9c3b6b065890",
+        "createdAt": 1796277162.06,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "20eb951f-cf16-48c2-ba11-84470bc29199",
+        "createdAt": 1796277152.366,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task a9b9f90ab2b44aa49a6794de2e688086)."
+    },
+    {
+        "id": "4a11250a-e453-423b-9742-0e7790c0ce69",
+        "createdAt": 1796277132.275,
+        "message": "(service cotizacion, taskSet ecs-svc/4408862574401255227) has begun draining connections on 1 tasks."
+    },
+    {
+        "id": "51a15210-ccb9-4565-b4e7-7033e2e4a02a",
+        "createdAt": 1796277132.267,
+        "message": "(service cotizacion) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "ce22d4e7-c576-40a3-9db9-310e0e6b9b92",
+        "createdAt": 1796277122.073,
+        "message": "(service cotizacion) has stopped 1 running tasks: (task 222456716bf44575a0a5f8e5fef23e90)."
+    },
+    {
+        "id": "33032d8d-87b6-4a82-8828-079eeee3d706",
+        "createdAt": 1796277101.711,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "8a0e8c89-d258-4ee7-8988-7d135c63456e",
+        "createdAt": 1796277071.873,
+        "message": "(service cotizacion) has started 1 tasks: (task 5e7caf8013374f4eaf348bf07f89d96e)."
+    },
+    {
+        "id": "6abf6524-7ff8-42aa-ade3-61e511b1799d",
+        "createdAt": 1796277071.081,
+        "message": "(service cotizacion) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "f56017e9-5008-4f49-8fb2-979b9832f88d",
+        "createdAt": 1796277042.082,
+        "message": "(service cotizacion) has started 1 tasks: (task 344883f8737442268a87d4b1bac25980)."
+    },
+    {
+        "id": "604b2f57-aad5-46dd-bb7d-aa8131b553d4",
+        "createdAt": 1796276969.824,
+        "message": "(service cotizacion, taskSet ecs-svc/4408862574401255227) has begun draining connections on 13 tasks."
+    },
+    {
+        "id": "b35398d4-4007-44df-8129-9ee081ed78eb",
+        "createdAt": 1796276969.812,
+        "message": "(service cotizacion) deregistered 13 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    },
+    {
+        "id": "8c099609-2be0-4b28-a631-f01795029944",
+        "createdAt": 1796276960.752,
+        "message": "(service cotizacion) has stopped 13 running tasks: (task 2c36922746a14393828e1c11be53739e) (task f92966b611404dc580b1171338ab6e7a) (task d10fa096a0134b489091425e29525d69) (task 5fc4527d83e046558ee07c32e12ec121) (task fc858f91ca2a44389760677f7486086c) (task 8bc1a83568824f2c83de35faf46a87cd) (task ae5021d7152e42719392829e51b5e5af) (task cc61f851aa36402ba68ac4c59e68c45c) (task 57c7574739e24426a7dc0a45da15dd12) (task b56a15389fae42ba815ebc82e8b62aff) (task 6cd85462bbfa481b9cb0cd8a43aa5830) (task c0108f767071460f89e0d6f8a0338780) (task c57f296f436a4fd1a0dde6fad6b24bbc)."
+    },
+    {
+        "id": "3ac45e65-b110-4f2a-987e-942538d3aed2",
+        "createdAt": 1796276165.266,
+        "message": "(service cotizacion) has reached a steady state."
+    },
+    {
+        "id": "47420511-800f-441a-a7b8-fd50d66235db",
+        "createdAt": 1796276155.97,
+        "message": "(service cotizacion) registered 3 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:901671870033:targetgroup/solven-Cotiz-WTT1CWOXLWIJ/a2b92518cd7fc02e)"
+    }
+]

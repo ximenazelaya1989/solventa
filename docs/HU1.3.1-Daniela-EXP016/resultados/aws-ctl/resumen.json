@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "corrida": "ctl",
+    "origen": "perfilamiento-rest",
+    "tasa": 100000,
+    "base_min": 2,
+    "pico_min": 5,
+    "id_corrida": "17b22335-122a-44cf-89a4-d6368b6ee7e1",
+    "inicio": "2026-12-03T05:54:00Z",
+    "fin": "2026-12-03T06:03:10Z",
+    "k6_codigo": 99,
+    "filas_bd": 89238
+  },
+  "fases": {
+    "base": {
+      "solicitudes": 999,
+      "p95_ms": 91.46554369999998,
+      "p99_ms": 129.45589954,
+      "error_http": null,
+      "invalidas": null
+    },
+    "rampa": {
+      "solicitudes": 20506,
+      "p95_ms": 10000.684655750001,
+      "p99_ms": 10011.3491151,
+      "error_http": 0.7945967034038818,
+      "invalidas": 0.7945967034038818
+    },
+    "pico": {
+      "solicitudes": 120473,
+      "p95_ms": 10000.6213252,
+      "p99_ms": 10009.09161064,
+      "error_http": 0.9922638267495622,
+      "invalidas": 0.9922638267495622,
+      "cot_min": 24095
+    },
+    "bajada": {
+      "solicitudes": 21155,
+      "p95_ms": 10000.604757699999,
+      "p99_ms": 10005.305297840001,
+      "error_http": null,
+      "invalidas": null
+    }
+  },
+  "minutos": [
+    {
+      "minuto": 0,
+      "solicitudes": 499,
+      "p95_ms": 92.80999609999998,
+      "p99_ms": 142.73435217999983,
+      "error": 0
+    },
+    {
+      "minuto": 1,
+      "solicitudes": 500,
+      "p95_ms": 90.2065866,
+      "p99_ms": 105.83063265999999,
+      "error": 0
+    },
+    {
+      "minuto": 2,
+      "solicitudes": 20506,
+      "p95_ms": 10000.684655750001,
+      "p99_ms": 10011.3491151,
+      "error": 0.7945967034038818
+    },
+    {
+      "minuto": 3,
+      "solicitudes": 24137,
+      "p95_ms": 10000.6432136,
+      "p99_ms": 10009.2794804,
+      "error": 0.9794920661225505
+    },
+    {
+      "minuto": 4,
+      "solicitudes": 24000,
+      "p95_ms": 10000.6336536,
+      "p99_ms": 10010.658131529999,
+      "error": 1
+    },
+    {
+      "minuto": 5,
+      "solicitudes": 24000,
+      "p95_ms": 10000.61115035,
+      "p99_ms": 10006.55106683,
+      "error": 1
+    },
+    {
+      "minuto": 6,
+      "solicitudes": 24215,
+      "p95_ms": 10000.6177685,
+      "p99_ms": 10009.980391,
+      "error": 0.9882717323972744
+    },
+    {
+      "minuto": 7,
+      "solicitudes": 24121,
+      "p95_ms": 10000.590308,
+      "p99_ms": 10008.7873994,
+      "error": 0.9936569793955474
+    },
+    {
+      "minuto": 8,
+      "solicitudes": 21155,
+      "p95_ms": 10000.604757699999,
+      "p99_ms": 10005.305297840001,
+      "error": 0.9960293074923185
+    },
+    {
+      "minuto": 9,
+      "solicitudes": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "error": 0
+    }
+  ],
+  "creadas_201": 6227,
+  "filas_bd": 89238,
+  "perdidas": -83011,
+  "descartadas_k6": 438366,
+  "vus_max": 4000,
+  "por_defecto": 0,
+  "escalado": {},
+  "propagacion": {},
+  "criterios": {
+    "p95<=250ms": false,
+    "p99<=500ms": false,
+    "error<=0.1%": false,
+    "carga>=100000/min": false,
+    "0 perdidas": true
+  },
+  "confirmada": false
+}

@@ -378,3 +378,31 @@ def reinyectar_duplicados(datos: ReinyectarIn, db: Session = Depends(get_db)):
     db.execute(update(O).where(O.id.in_(ids)).values(publicado_en=None))
     db.commit()
     return {"reinyectados": len(ids), "eventoIds": [str(i) for i in ids]}
+
+
+# ---------- Sprint 3 / EXP-016 (HU1.3.1, Daniela): actualizacion de perfiles durante el pico ----------
+
+
+class ActualizacionIn(BaseModel):
+    ajuste: float = Field(default=5.0, ge=-50, le=50)
+
+
+@app.post("/admin/perfiles/{cliente_id}/actualizar", response_model=PerfilOut,
+          dependencies=[Depends(_solo_experimento)])
+def actualizar_perfil_exp016(cliente_id: uuid.UUID, datos: ActualizacionIn | None = None,
+                             db: Session = Depends(get_db)):
+    """Cambio de perfil sin Open Finance: perfil + PerfilActualizado (motivo ACTUALIZACION) en UNA transaccion.
+
+    Solo con EXPERIMENTO_ADMIN_ENABLED=true. No toca crear_perfil ni recalcular_perfil.
+    """
+    ajuste = datos.ajuste if datos else 5.0
+    with db.begin():
+        perfil = db.scalar(
+            select(PerfilRiesgo).where(PerfilRiesgo.cliente_id == cliente_id).with_for_update()
+        )
+        if perfil is None:
+            raise HTTPException(status_code=404, detail="Cliente sin perfil de riesgo")
+        perfil.score = max(0.0, min(100.0, float(perfil.score) + ajuste))
+        perfil.version = (perfil.version or 0) + 1
+        perfiles_eventos.registrar_evento(db, perfil, "ACTUALIZACION")
+    return a_salida(perfil)

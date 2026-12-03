@@ -1,0 +1,140 @@
+{
+    "Label": "RequestCount",
+    "Datapoints": [
+        {
+            "Timestamp": 1796273220.0,
+            "Sum": 100182.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272200.0,
+            "Sum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273280.0,
+            "Sum": 100014.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273340.0,
+            "Sum": 99994.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272260.0,
+            "Sum": 357.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273400.0,
+            "Sum": 100003.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272320.0,
+            "Sum": 500.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272380.0,
+            "Sum": 500.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273460.0,
+            "Sum": 99980.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272980.0,
+            "Sum": 100150.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273040.0,
+            "Sum": 100003.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273100.0,
+            "Sum": 99995.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273160.0,
+            "Sum": 99812.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272140.0,
+            "Sum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272740.0,
+            "Sum": 99514.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272800.0,
+            "Sum": 97759.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272860.0,
+            "Sum": 99680.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272920.0,
+            "Sum": 99929.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272440.0,
+            "Sum": 500.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273520.0,
+            "Sum": 74727.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272500.0,
+            "Sum": 500.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273580.0,
+            "Sum": 4240.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273640.0,
+            "Sum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272560.0,
+            "Sum": 25794.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796273700.0,
+            "Sum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272620.0,
+            "Sum": 95153.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796272680.0,
+            "Sum": 99024.0,
+            "Unit": "Count"
+        }
+    ]
+}

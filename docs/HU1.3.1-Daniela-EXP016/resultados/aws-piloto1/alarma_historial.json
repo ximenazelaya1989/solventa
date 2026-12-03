@@ -1,0 +1,20 @@
+{
+    "AlarmHistoryItems": [
+        {
+            "AlarmName": "solventa-exp016-cpu-alta",
+            "AlarmType": "MetricAlarm",
+            "Timestamp": 1796271977.876,
+            "HistoryItemType": "StateUpdate",
+            "HistorySummary": "Alarm updated from ALARM to OK",
+            "HistoryData": "{\"version\":\"1.0\",\"oldState\":{\"stateValue\":\"ALARM\",\"stateReason\":\"Threshold Crossed: 1 out of the last 1 datapoints [89.86396757761636 (03/12/26 04:21:00)] was greater than or equal to the threshold (60.0) (minimum 1 datapoint for OK -> ALARM transition).\",\"stateReasonData\":{\"version\":\"1.0\",\"queryDate\":\"2026-12-03T04:24:17.873+0000\",\"startDate\":\"2026-12-03T04:21:00.000+0000\",\"statistic\":\"Average\",\"period\":60,\"recentDatapoints\":[89.86396757761636],\"threshold\":60.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-03T04:21:00.000+0000\",\"sampleCount\":4.0,\"value\":89.86396757761636}]}},\"newState\":{\"stateValue\":\"OK\",\"stateReason\":\"Threshold Crossed: 1 out of the last 1 datapoints [46.249493802587196 (03/12/26 04:23:00)] was not greater than or equal to the threshold (60.0) (minimum 1 datapoint for ALARM -> OK transition).\",\"stateReasonData\":{\"version\":\"1.0\",\"queryDate\":\"2026-12-03T04:26:17.874+0000\",\"startDate\":\"2026-12-03T04:23:00.000+0000\",\"statistic\":\"Average\",\"period\":60,\"recentDatapoints\":[46.249493802587196],\"threshold\":60.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-03T04:23:00.000+0000\",\"sampleCount\":7.0,\"value\":46.249493802587196}]}}}"
+        },
+        {
+            "AlarmName": "solventa-exp016-cpu-alta",
+            "AlarmType": "MetricAlarm",
+            "Timestamp": 1796271857.875,
+            "HistoryItemType": "StateUpdate",
+            "HistorySummary": "Alarm updated from OK to ALARM",
+            "HistoryData": "{\"version\":\"1.0\",\"oldState\":{\"stateValue\":\"OK\",\"stateReason\":\"Threshold Crossed: 1 out of the last 1 datapoints [0.0 (03/12/26 04:13:00)] was not greater than or equal to the threshold (60.0) (minimum 1 datapoint for ALARM -> OK transition).\",\"stateReasonData\":{\"version\":\"1.0\",\"queryDate\":\"2026-12-03T04:16:17.874+0000\",\"startDate\":\"2026-12-03T04:13:00.000+0000\",\"statistic\":\"Average\",\"period\":60,\"recentDatapoints\":[0.0],\"threshold\":60.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-03T04:13:00.000+0000\",\"sampleCount\":1.0,\"value\":0.0}]}},\"newState\":{\"stateValue\":\"ALARM\",\"stateReason\":\"Threshold Crossed: 1 out of the last 1 datapoints [89.86396757761636 (03/12/26 04:21:00)] was greater than or equal to the threshold (60.0) (minimum 1 datapoint for OK -> ALARM transition).\",\"stateReasonData\":{\"version\":\"1.0\",\"queryDate\":\"2026-12-03T04:24:17.873+0000\",\"startDate\":\"2026-12-03T04:21:00.000+0000\",\"statistic\":\"Average\",\"period\":60,\"recentDatapoints\":[89.86396757761636],\"threshold\":60.0,\"evaluatedDatapoints\":[{\"timestamp\":\"2026-12-03T04:21:00.000+0000\",\"sampleCount\":4.0,\"value\":89.86396757761636}]}}}"
+        }
+    ]
+}

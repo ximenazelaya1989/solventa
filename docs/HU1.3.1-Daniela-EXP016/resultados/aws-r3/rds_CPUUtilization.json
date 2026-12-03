@@ -1,0 +1,137 @@
+{
+    "Label": "CPUUtilization",
+    "Datapoints": [
+        {
+            "Timestamp": 1796275980.0,
+            "Average": 77.74890476904369,
+            "Maximum": 77.74890476904369,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276520.0,
+            "Average": 68.25947099118319,
+            "Maximum": 68.25947099118319,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276040.0,
+            "Average": 77.7094068404289,
+            "Maximum": 77.7094068404289,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276580.0,
+            "Average": 62.69304616412055,
+            "Maximum": 62.69304616412055,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275500.0,
+            "Average": 5.910639150470848,
+            "Maximum": 5.910639150470848,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275860.0,
+            "Average": 29.30460821826651,
+            "Maximum": 29.30460821826651,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276400.0,
+            "Average": 68.9468060239757,
+            "Maximum": 68.9468060239757,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276340.0,
+            "Average": 63.36305859647955,
+            "Maximum": 63.36305859647955,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276460.0,
+            "Average": 63.803946361428146,
+            "Maximum": 63.803946361428146,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275920.0,
+            "Average": 72.20738019702787,
+            "Maximum": 72.20738019702787,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276760.0,
+            "Average": 64.96181169329286,
+            "Maximum": 64.96181169329286,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275680.0,
+            "Average": 5.622001599147121,
+            "Maximum": 5.622001599147121,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276220.0,
+            "Average": 68.35,
+            "Maximum": 68.35,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275800.0,
+            "Average": 6.594984472568203,
+            "Maximum": 6.594984472568203,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275740.0,
+            "Average": 5.5598095681992215,
+            "Maximum": 5.5598095681992215,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276280.0,
+            "Average": 63.74166666666666,
+            "Maximum": 63.74166666666666,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276640.0,
+            "Average": 63.949999999999996,
+            "Maximum": 63.949999999999996,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276100.0,
+            "Average": 80.80303635637235,
+            "Maximum": 80.80303635637235,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275560.0,
+            "Average": 6.716716050204748,
+            "Maximum": 6.716716050204748,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276160.0,
+            "Average": 66.49646242157256,
+            "Maximum": 66.49646242157256,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796276700.0,
+            "Average": 67.28609692392155,
+            "Maximum": 67.28609692392155,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796275620.0,
+            "Average": 5.69035143343457,
+            "Maximum": 5.69035143343457,
+            "Unit": "Percent"
+        }
+    ]
+}

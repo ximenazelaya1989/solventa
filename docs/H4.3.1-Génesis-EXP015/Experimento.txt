@@ -1,0 +1,41 @@
+EXP-015 · Reprocesamiento masivo de 20 M de perfiles con workers por eventos (EDA)
+Responsable: Génesis Parada · Atributo: Escalabilidad · Escenario vinculado: H4.3.1 (QS-033)
+ADR que sustenta: ADR-01 (Kafka como bróker único), ADR-03 (Convención de eventos y tópicos), ADR-04 (Vista local CQRS)
+(Copia de la planeación registrada en Hélix)
+
+HIPÓTESIS DE DISEÑO
+Si el reprocesamiento de los 20 M de perfiles se reparte como órdenes de trabajo en Kafka (tópico perfilamiento.reproceso, 12 particiones, clave = clienteId) y lo procesan workers de Perfilamiento que escalan horizontalmente según el lag, publicando PerfilActualizado (motivo = RECALCULO_MASIVO) en perfilamiento.perfiles para que Cotización actualice su vista local de perfiles, entonces los 20 M de perfiles se recalcularán en menos de 1 hora sin que la cotización en línea supere p95 ≤ 250 ms y p99 ≤ 500 ms, porque el trabajo masivo corre en workers separados del canal en línea y el paralelismo crece con las particiones y el número de workers.
+
+TÁCTICAS Y PATRONES
+Consumidores competidores con particionamiento: el tópico perfilamiento.reproceso tiene 12 particiones; cada worker toma una parte y procesa en paralelo.
+Autoescalado según el lag: el servicio de workers en ECS crece de 2 a 12 tareas según la métrica de lag del grupo de consumidores (SumOffsetLag) en CloudWatch, y vuelve a bajar al terminar.
+Publicar-suscribir + vista local (CQRS): cada worker publica PerfilActualizado con motivo = RECALCULO_MASIVO en perfilamiento.perfiles (12 particiones, clave = clienteId), el mismo evento y tópico que usan EXP-014 y EXP-016. Cotización lo consume y actualiza su vista local de perfiles en Redis, sin llamar a Perfilamiento al cotizar; solo acepta un evento si es más nuevo que el que tiene.
+Consumidor idempotente: descarta repetidos por eventoId y confirma el offset después de procesar (convención del equipo).
+Aislamiento de recursos: los workers corren en un servicio distinto de la API en línea de Perfilamiento, así el reproceso no le quita capacidad al canal en línea.
+Diferencia con EXP-001: allí se escaló la API de forma vertical y horizontal detrás de un balanceador; aquí el trabajo masivo se desacopla por eventos.
+
+DISEÑO DEL EXPERIMENTO
+Por qué: si el reproceso masivo pasa por la API, compite con las cotizaciones en línea. El experimento comprueba que, con eventos y workers horizontales, se terminan 20 M de perfiles en menos de 1 hora (≈ 5.556 perfiles/s) sin afectar el canal en línea.
+
+Montaje (AWS): Kafka (3 brokers, factor de replicación 3, min.insync.replicas=2) con los tópicos perfilamiento.reproceso (órdenes de trabajo) y perfilamiento.perfiles (evento PerfilActualizado); servicio ECS de workers de Perfilamiento con autoescalado por la métrica SumOffsetLag; API en línea de Perfilamiento y Cotización (con su vista local en Redis) en servicios separados; RDS PostgreSQL con 20 M de perfiles sintéticos.
+
+Corrida piloto: antes de la corrida completa se procesa 1 M de perfiles para comprobar que Kafka y los workers sostienen el ritmo de ≈ 5.556 mensajes/s.
+
+Prueba: con k6 se envían 50 cotizaciones/s constantes (igual que EXP-014) durante toda la corrida. Primero solo con ese tráfico (línea base del p95). Luego se publican las 20 M órdenes de reproceso y se mide hasta que el último PerfilActualizado (motivo = RECALCULO_MASIVO) queda aplicado en Cotización.
+
+Métricas: tiempo total del reproceso, perfiles procesados por segundo, lag (SumOffsetLag) y número de workers en el tiempo, p95 y p99 de la cotización en línea antes y durante el reproceso, y eventos PerfilActualizado publicados frente a aplicados en Cotización.
+
+Criterio de aceptación: los 20 M de perfiles terminan en menos de 60 min, la cotización en línea se mantiene en p95 ≤ 250 ms y p99 ≤ 500 ms durante el reproceso, los 20 M de eventos quedan aplicados en Cotización (0 pérdidas) y el autoescalado actúa sin intervención manual. Si algo falla, la hipótesis queda refutada.
+
+AJUSTES EN LA EJECUCIÓN (ver informe, sección 7)
+- Kafka en una EC2 (3 brokers KRaft, RF 3, min.insync.replicas=2) en lugar de Amazon MSK; la métrica SumOffsetLag la publica carga/lag_cloudwatch.py cada 10 s.
+- 1 corrida completa de 20 M (r1) + piloto de 1 M, con línea base de 5 min.
+
+RECURSOS REQUERIDOS
+Cuenta AWS propia (us-east-2): Kafka (3 brokers, RF 3, min.insync.replicas=2), ECS Fargate (workers, API de Perfilamiento y Cotización) con autoescalado por SumOffsetLag, RDS PostgreSQL, ElastiCache Redis y CloudWatch. k6 desde una EC2. Datos: 20 M de perfiles sintéticos.
+
+ELEMENTOS DE ARQUITECTURA INVOLUCRADOS
+Perfilamiento (workers de reproceso y API en línea), tópicos Kafka perfilamiento.reproceso y perfilamiento.perfiles (evento PerfilActualizado), Cotización (consumidor idempotente + vista local en Redis). Vistas: componentes, despliegue y concurrencia.
+
+ESFUERZO ESTIMADO
+18 horas-persona, 3 días

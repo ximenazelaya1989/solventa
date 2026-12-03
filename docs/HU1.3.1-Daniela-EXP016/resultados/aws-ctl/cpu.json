@@ -1,0 +1,71 @@
+{
+    "Label": "CPUUtilization",
+    "Datapoints": [
+        {
+            "Timestamp": 1796277300.0,
+            "Average": 2.6228471597035723,
+            "Maximum": 2.861419916152954,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277540.0,
+            "Average": 51.511406368679474,
+            "Maximum": 70.39422607421875,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277660.0,
+            "Average": 39.91209212938944,
+            "Maximum": 74.408447265625,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277120.0,
+            "Average": 0.267839732269446,
+            "Maximum": 0.3421628773212433,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277360.0,
+            "Average": 52.00817950566609,
+            "Maximum": 70.57756042480469,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277600.0,
+            "Average": 48.52741061316596,
+            "Maximum": 83.4796142578125,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277720.0,
+            "Average": 41.59088023503621,
+            "Maximum": 72.13532257080078,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277180.0,
+            "Average": 0.23410325249036154,
+            "Maximum": 0.2970535159111023,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277420.0,
+            "Average": 36.96246751149496,
+            "Maximum": 81.18431854248047,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277240.0,
+            "Average": 2.3268861770629883,
+            "Maximum": 2.7178919315338135,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": 1796277480.0,
+            "Average": 36.35768655935923,
+            "Maximum": 61.1953239440918,
+            "Unit": "Percent"
+        }
+    ]
+}
