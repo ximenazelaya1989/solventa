@@ -1,0 +1,69 @@
+{
+    "Label": "TargetResponseTime",
+    "Datapoints": [
+        {
+            "Timestamp": 1796271660.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.945773393216172,
+                "p95": 9.642830453464766
+            }
+        },
+        {
+            "Timestamp": 1796271960.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 2.0037127430026187,
+                "p95": 0.643479573996942
+            }
+        },
+        {
+            "Timestamp": 1796271720.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.917934363894584,
+                "p95": 9.49347290553251
+            }
+        },
+        {
+            "Timestamp": 1796271540.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.02508897048232568,
+                "p95": 0.014712409475113809
+            }
+        },
+        {
+            "Timestamp": 1796271780.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.90864123480329,
+                "p95": 9.554087315048545
+            }
+        },
+        {
+            "Timestamp": 1796271840.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.81971652461881,
+                "p95": 9.112512597772385
+            }
+        },
+        {
+            "Timestamp": 1796271600.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 5.727227233858006,
+                "p95": 2.4434415761397923
+            }
+        },
+        {
+            "Timestamp": 1796271900.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.680281100158492,
+                "p95": 5.9752534746156964
+            }
+        }
+    ]
+}

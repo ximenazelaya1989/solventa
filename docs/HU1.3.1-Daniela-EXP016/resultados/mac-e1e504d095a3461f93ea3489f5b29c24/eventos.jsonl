@@ -1,0 +1,10 @@
+{"corrida": "2-vista", "cliente": "5248752b-d416-5c7d-bed3-d8baa005ec7e", "antes": "e6566255-a8c2-43c7-ae3e-894a12ec8799", "despues": "58598335-cb5e-49a1-8cfe-5902943b809b", "score": 53.0, "version": "3"}
+{"corrida": "2-vista", "cliente": "919f00fb-cb29-5437-9881-feb698b7d94a", "antes": "e31be813-4a89-4071-9a20-2a4cdc08777a", "despues": "c0f56e03-ea40-4e73-a57c-ff565b89ac86", "score": 70.67, "version": "3"}
+{"corrida": "2-vista", "cliente": "e4f45418-b67b-527a-a11f-279ab8e3a91a", "antes": "06401322-b0cf-45b5-871f-a3193a2f0d20", "despues": "f6ee07c6-4626-4473-9842-f00fea9bacc5", "score": 69.0, "version": "3"}
+{"corrida": "2-vista", "cliente": "03490169-f320-5660-8957-3aaa27fd3f50", "antes": "2710359f-8cdc-47f2-9eaf-3098af247302", "despues": "2ea2317d-c509-4fb1-91f5-202497a18578", "score": 48.33, "version": "3"}
+{"corrida": "2-vista", "cliente": "d5132ae9-5199-5079-bff2-ffcf76810857", "antes": "62914d01-7799-46fe-a2d7-e08616b490fb", "despues": "5f2eb799-9453-4b0d-84bc-184aa2ef8ca9", "score": 78.83, "version": "3"}
+{"corrida": "3-vista", "cliente": "5248752b-d416-5c7d-bed3-d8baa005ec7e", "antes": "58598335-cb5e-49a1-8cfe-5902943b809b", "despues": "8eac8868-1693-4454-8c71-ed52f05bf2e8", "score": 53.0, "version": "4"}
+{"corrida": "3-vista", "cliente": "919f00fb-cb29-5437-9881-feb698b7d94a", "antes": "c0f56e03-ea40-4e73-a57c-ff565b89ac86", "despues": "5bb7ce07-2f4c-4dbd-860d-862bcd0813b8", "score": 70.67, "version": "4"}
+{"corrida": "3-vista", "cliente": "e4f45418-b67b-527a-a11f-279ab8e3a91a", "antes": "f6ee07c6-4626-4473-9842-f00fea9bacc5", "despues": "16e4dd68-9c4c-453e-b1e4-201071f059b7", "score": 69.0, "version": "4"}
+{"corrida": "3-vista", "cliente": "03490169-f320-5660-8957-3aaa27fd3f50", "antes": "2ea2317d-c509-4fb1-91f5-202497a18578", "despues": "a6e488b8-cd46-48ea-8c23-233c8043392c", "score": 48.33, "version": "4"}
+{"corrida": "3-vista", "cliente": "d5132ae9-5199-5079-bff2-ffcf76810857", "antes": "5f2eb799-9453-4b0d-84bc-184aa2ef8ca9", "despues": "8e7f4790-fe43-4434-8d59-5b621215b16a", "score": 78.83, "version": "4"}

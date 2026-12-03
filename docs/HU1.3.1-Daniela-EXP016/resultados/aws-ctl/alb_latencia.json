@@ -1,0 +1,93 @@
+{
+    "Label": "TargetResponseTime",
+    "Datapoints": [
+        {
+            "Timestamp": 1796277240.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.13603513741037981,
+                "p95": 0.09157143381792843
+            }
+        },
+        {
+            "Timestamp": 1796277780.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.4785997803442804,
+                "p95": 0.4587909038417993
+            }
+        },
+        {
+            "Timestamp": 1796277300.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.11167815779424749,
+                "p95": 0.09120292887284782
+            }
+        },
+        {
+            "Timestamp": 1796277600.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 8.939976177554183,
+                "p95": 8.748466707862516
+            }
+        },
+        {
+            "Timestamp": 1796277360.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.388407702322402,
+                "p95": 8.657412682779675
+            }
+        },
+        {
+            "Timestamp": 1796277120.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.001947,
+                "p95": 0.001947
+            }
+        },
+        {
+            "Timestamp": 1796277660.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 8.707988242927764,
+                "p95": 8.556243800760738
+            }
+        },
+        {
+            "Timestamp": 1796277180.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.1461069456322696,
+                "p95": 0.1451784337721619
+            }
+        },
+        {
+            "Timestamp": 1796277420.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 8.01538264896383,
+                "p95": 6.5378642322764104
+            }
+        },
+        {
+            "Timestamp": 1796277480.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 9.902805029732129,
+                "p95": 8.69671521554268
+            }
+        },
+        {
+            "Timestamp": 1796277720.0,
+            "Unit": "Seconds",
+            "ExtendedStatistics": {
+                "p99": 0.33720572254622505,
+                "p95": 0.3178725024954498
+            }
+        }
+    ]
+}

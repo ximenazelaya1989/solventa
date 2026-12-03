@@ -1,0 +1,70 @@
+{
+    "Label": "RequestCount",
+    "Datapoints": [
+        {
+            "Timestamp": 1796277480.0,
+            "Sum": 24209.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277540.0,
+            "Sum": 23994.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277600.0,
+            "Sum": 24195.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277120.0,
+            "Sum": 1.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277660.0,
+            "Sum": 24105.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277180.0,
+            "Sum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277720.0,
+            "Sum": 23687.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277780.0,
+            "Sum": 1904.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277240.0,
+            "Sum": 486.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277840.0,
+            "Sum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277300.0,
+            "Sum": 500.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277360.0,
+            "Sum": 15852.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": 1796277420.0,
+            "Sum": 24206.0,
+            "Unit": "Count"
+        }
+    ]
+}
