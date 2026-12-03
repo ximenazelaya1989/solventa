@@ -1,0 +1,10 @@
+{"corrida":"r1","reprocesoMin":60.16,"ritmoMaxAplicados":6244,"workersMin":2,"workersMax":12,"reaccionAutoescaladoS":88,
+"fases":[{"fase":"base","solicitudes":15045,"201":15045,"errores":0,"error %":0.0,"p50":10.1,"p95":11.4,"p99":23.5,"max":255.2},
+{"fase":"reproceso","solicitudes":180449,"201":180449,"errores":0,"error %":0.0,"p50":11.2,"p95":36.8,"p99":89.4,"max":3318.5},
+{"fase":"cola","solicitudes":5996,"201":5996,"errores":0,"error %":0.0,"p50":10.3,"p95":13.4,"p99":23.2,"max":157.2}],
+"verificacion":{"ordenesConfirmadas":20000000,"perfilesRecalculados":20000000,"eventosSinPublicar":0,"vistaDelta":{"aplicados":20000000,"duplicados":0,"obsoletos":0},"perdidos":0,"muestra":20000,"muestraFaltaEnVista":0,"muestraVersionDistinta":0},
+"criterios":[{"criterio":"20,000,000 perfiles recalculados y aplicados en < 60 min","cumple":false,"valor":"20,000,000 en 60.2 min"},
+{"criterio":"Cotizacion en linea p95 <= 250 ms durante el reproceso","cumple":true,"valor":"36.8 ms"},
+{"criterio":"Cotizacion en linea p99 <= 500 ms durante el reproceso","cumple":true,"valor":"89.4 ms"},
+{"criterio":"0 eventos perdidos","cumple":true,"valor":"perdidos=0, sin publicar=0, muestra sin vista=0/20000"},
+{"criterio":"Autoescalado de workers por lag sin intervencion manual","cumple":true,"valor":"de 2 a 12 tareas; reaccion 88 s"}]}

@@ -14,5 +14,5 @@ ADR: ADR-01 (Kafka), ADR-03 (convención de eventos), ADR-04 (vista local CQRS).
 | Carpeta / archivo | Qué va |
 |---|---|
 | `experimento/` | Generador de los 20 M de perfiles y de órdenes de reproceso, script de carga de cotización |
-| `resultados/` | Corrida piloto (1 M) y las 2 repeticiones: tiempo total, lag y workers en el tiempo, p95/p99 |
+| `resultados/` | Corrida piloto (1 M) y corrida r1 (20 M): resúmenes, series, gráficas y capturas |
 | `Resultados_y_analisis_EXP-015_Genesis_Parada.pdf` | Informe de resultados, análisis y conclusión (obligatorio) |

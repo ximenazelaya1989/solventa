@@ -226,6 +226,7 @@ Resources:
           IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
           VOTERS="1@$IP:19091,2@$IP:19092,3@$IP:19093"
           for i in 1 2 3; do
+            mkdir -p /var/lib/kafka$i && chown -R 1000:1000 /var/lib/kafka$i  # la imagen corre como uid 1000
             docker run -d --name kafka$i --network host --restart unless-stopped \
               -e KAFKA_NODE_ID=$i \
               -e CLUSTER_ID=Ww57nj8KTB6aUi8dajwOEg \
@@ -267,10 +268,12 @@ Resources:
     Properties: { RepositoryName: !Sub '${AWS::StackName}-cotizacion', EmptyOnDelete: true }
 
   # ============================================================ Balanceadores
+  # Interno: la carga sale desde la EC2 de carga dentro de la VPC (con internet-facing
+  # el trafico sale por la IP publica y la regla por grupo de seguridad no coincide).
   AlbPublico:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
-      Scheme: internet-facing
+      Scheme: internal
       Subnets: [!Ref SubnetA, !Ref SubnetB]
       SecurityGroups: [!Ref AlbPublicoSG]
   CotizacionTG:
@@ -557,7 +560,7 @@ Resources:
     Type: AWS::EC2::Instance
     Properties:
       ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}'
-      InstanceType: c5.2xlarge
+      InstanceType: c5.xlarge
       IamInstanceProfile: !If [ConLabRole, LabInstanceProfile, !Ref PerfilCarga]
       SubnetId: !Ref SubnetA
       SecurityGroupIds: [!Ref CargaSG]
@@ -578,7 +581,7 @@ Resources:
             mv /tmp/k6-v0.54.0-linux-amd64/k6 /usr/local/bin/k6
           fi
           ln -sf /usr/bin/redis6-cli /usr/local/bin/redis-cli
-          pip3 install confluent-kafka==2.6.1 boto3 "psycopg[binary]" redis requests pandas matplotlib tabulate
+          pip3 install python-dateutil confluent-kafka==2.6.1 boto3 "psycopg[binary]" redis requests pandas matplotlib tabulate
           # Codigo del experimento (rama publicada en GitHub)
           sudo -u ec2-user git clone -b ${RepoRama} ${RepoUrl} /home/ec2-user/solventa
           # Imagenes: se construyen aqui (Fargate es x86_64) y se publican en ECR
