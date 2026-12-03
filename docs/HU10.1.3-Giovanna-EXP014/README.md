@@ -15,5 +15,5 @@ ADR: ADR-01 (Kafka), ADR-02 (outbox), ADR-03 (convención de eventos), ADR-04 (v
 | Carpeta / archivo | Qué va |
 |---|---|
 | `experimento/` | Scripts de carga, inyección de fallas (Open Finance, RebootBroker) y verificación de integridad |
-| `resultados/` | Salidas por fase (normal, falla, recuperación, duplicados), capturas de CloudWatch |
-| `Resultados_y_analisis_EXP-014_Giovanna_Valle.pdf` | Informe de resultados, análisis y conclusión (obligatorio) |
+| `resultados/` | Salidas por fase (normal, falla, recuperación, duplicados) |
+| `InformeSprint3-mg.valle.pdf` | Informe de resultados, análisis y conclusión |
